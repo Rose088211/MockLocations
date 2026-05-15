@@ -169,13 +169,22 @@ class MainViewModel(
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
         Timber.d("Registered app lifecycle observer for route control window")
 
-        // 收集 Service 端的模拟状态，直接赋值（统一 SimulationState，无需手动映射）
+        // 收集 Service 端的模拟状态，按字段同步到本地
+        // 使用 update+copy 而非直接赋值，确保与 ViewModel 本地的乐观更新（confirmSimulation/stopRoutePlayback 等）兼容
+        // 竞态窗口：ViewModel 乐观更新后 ~50-200ms 内，Service 旧值可能短暂覆盖，但 Service 处理完 Intent 后会回传正确值
         viewModelScope.launch {
             serviceConnector.simulationState.collect { serviceState ->
                 val localState = _simulationState.value
                 if (localState != serviceState) {
                     Timber.d("Service simulationState 变化: $serviceState, 同步到本地")
-                    _simulationState.value = serviceState
+                    _simulationState.update { local ->
+                        local.copy(
+                            isSimulating = serviceState.isSimulating,
+                            isAutoMoving = serviceState.isAutoMoving,
+                            speedMode = serviceState.speedMode,
+                            currentSpeed = serviceState.currentSpeed
+                        )
+                    }
                 }
             }
         }
