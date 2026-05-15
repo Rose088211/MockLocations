@@ -80,7 +80,7 @@ class MainFragment : Fragment() {
     private lateinit var themeDelegate: com.mockloc.ui.main.delegate.ThemeDelegate
     private lateinit var dialogDelegate: com.mockloc.ui.main.delegate.DialogDelegate
 
-    // 路线点编辑
+    // 历史记录 Activity 启动器
     private val historyLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -99,7 +99,7 @@ class MainFragment : Fragment() {
         }
     }
 
-    // 路线点编辑
+    // 收藏 Activity 启动器
     private val favoriteLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -206,7 +206,6 @@ class MainFragment : Fragment() {
 
         dialogDelegate = com.mockloc.ui.main.delegate.DialogDelegate(this)
 
-    // 路线点编辑
         try {
             binding.mapView.onCreate(savedInstanceState)
             initMap()
@@ -221,19 +220,14 @@ class MainFragment : Fragment() {
         // 初始化Tab切换
         initPanelTabs()
 
-    // 路线点编辑
         initBottomNavigation()
 
         // 设置点击事件
         setupClickListeners()
 
-    // 路线点编辑
         checkPermissions()
 
-        // 初始化FAB图标（脉冲动画由 SimulationDelegate 管理）
-
-        binding.fab.setImageResource(R.drawable.ic_position)
-        binding.fab.imageTintList = null
+        // FAB 状态由 SimulationDelegate 统一管理，observeViewModel 会触发初始状态
 
         // 观察 ViewModel 状态
         observeViewModel()
@@ -264,7 +258,6 @@ class MainFragment : Fragment() {
                     }
                 }
 
-    // 路线点编辑
                 launch {
                     viewModel.searchState.collect { state ->
                         updateSearchUI(state)
@@ -312,8 +305,7 @@ class MainFragment : Fragment() {
      */
     private fun updateMapUI(state: MainViewModel.MapState) {
         Timber.d("updateMapUI called: markedPosition=${state.markedPosition}, currentLocation=${state.currentLocation}, shouldMoveCamera=${state.shouldMoveCamera}, shouldMoveToCurrentLocation=${state.shouldMoveToCurrentLocation}")
-        
-    // 路线点编辑
+
         if (state.shouldMoveToCurrentLocation && state.currentLocation != null) {
             val now = System.currentTimeMillis()
             if (now - lastCameraMoveTime >= CAMERA_MOVE_THROTTLE_MS) {
@@ -600,8 +592,7 @@ class MainFragment : Fragment() {
             Timber.d("Map click ignored (after drag), isMapDragging=$isMapDragging")
             return
         }
-        
-    // 路线点编辑
+
         routeEditDelegate.hideRoutePointEditButtons()
         
         val routeState = viewModel.routeState.value
@@ -634,9 +625,6 @@ class MainFragment : Fragment() {
             Timber.d("Marker position updated using setPosition")
         } else {
             // 首次创建标记
-            currentMarker?.remove()
-            
-            // 使用红色标记，更醒目
             val markerOptions = MarkerOptions()
                 .position(latLng)
                 .draggable(true)
@@ -710,15 +698,15 @@ class MainFragment : Fragment() {
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
         } else {
-            // ✅ 权限被拒绝，检查是否需要显示解释
+            // 权限已授予，初始化定位
             val lastLocation = viewModel.mapState.value.currentLocation
             
             if (lastLocation == null) {
-        // 显示蓝点+方向箭头，但不自动移动相机
+                // 首次启动或无缓存位置，初始化定位客户端
                 Timber.d("First launch or no cached location, auto-location enabled")
                 viewModel.initLocation()
             } else {
-                // 路线模式：播放/暂停路线
+                // 使用缓存位置
                 Timber.d("Using cached location: $lastLocation")
             }
         }
@@ -822,8 +810,7 @@ class MainFragment : Fragment() {
      */
     override fun onDestroyView() {
         super.onDestroyView()
-        
-    // 路线点编辑
+
         aMap.setOnMapClickListener(null)
         aMap.setOnMapLongClickListener(null)
         aMap.setOnMarkerDragListener(null)

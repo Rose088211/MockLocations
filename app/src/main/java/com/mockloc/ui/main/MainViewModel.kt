@@ -74,12 +74,12 @@ class MainViewModel(
         val isLoading: Boolean = false
     )
 
-    /** 模拟状态 */
+    /** 模拟状态（字段与 LocationService.SimulationState 对齐，通过 init collect 同步） */
     data class SimulationState(
         val isSimulating: Boolean = false,
+        val isAutoMoving: Boolean = false,
         val speedMode: String = "walk",
-        val currentSpeed: Float = 1.4f,
-        val hasNewPosition: Boolean = false
+        val currentSpeed: Float = 1.4f
     )
 
     /** 路线模式状态 */
@@ -138,15 +138,6 @@ class MainViewModel(
     /** Service 连接状态（供 Activity 观察绑定） */
     val connectionState = serviceConnector.connectionState
 
-    /** Service 模拟状态（响应式，替代 staticIsRunning + 500ms轮询） */
-    val serviceSimulationState = serviceConnector.simulationState
-
-    /** Service 路线播放状态（响应式，替代 startRouteStateSync 轮询） */
-    val serviceRoutePlaybackState = serviceConnector.routePlaybackState
-
-    /** Service 共享地图状态（悬浮窗与主界面同步，替代 SP） */
-    val sharedMapState = serviceConnector.sharedMapState
-
     private var locationClient: AMapLocationClient? = null
     private val prefs: SharedPreferences = getApplication<Application>().getSharedPreferences(PrefsConfig.MAP_STATE, Application.MODE_PRIVATE)
     private val settingsPrefs: SharedPreferences = getApplication<Application>().getSharedPreferences(PrefsConfig.SETTINGS, Application.MODE_PRIVATE)
@@ -192,12 +183,14 @@ class MainViewModel(
             serviceConnector.simulationState.collect { serviceState ->
                 val localState = _simulationState.value
                 if (localState.isSimulating != serviceState.isSimulating ||
+                    localState.isAutoMoving != serviceState.isAutoMoving ||
                     localState.speedMode != serviceState.speedMode ||
                     localState.currentSpeed != serviceState.currentSpeed) {
                     Timber.d("Service simulationState 变化: isSimulating=${serviceState.isSimulating}, speedMode=${serviceState.speedMode}, currentSpeed=${serviceState.currentSpeed}, 同步到本地")
                     _simulationState.update {
                         it.copy(
                             isSimulating = serviceState.isSimulating,
+                            isAutoMoving = serviceState.isAutoMoving,
                             speedMode = serviceState.speedMode,
                             currentSpeed = serviceState.currentSpeed
                         )
@@ -235,14 +228,7 @@ class MainViewModel(
         }
     }
 
-    // ==================== 初始化方法 ====================
-
-    /**
-     * 初始化搜索功能
-     */
-    fun initSearch() {
-        // ✅ Phase 1: searchRepository 在 lazy 中自动初始化 PoiSearchHelper，无需手动创建
-    }
+    // ==================== 地图状态管理 ====================
 
     /**
      * 初始化定位客户端
@@ -552,7 +538,7 @@ class MainViewModel(
                     state.copy(isPositionPending = false, markedPosition = null)
                 }
                     
-                Timber.d("传送到新位置: ${'$'}{currentState.markedPosition}")
+                Timber.d("传送到新位置: $marked")
                 true
             } else {
                 // 无新位置：发送停止模拟事件
@@ -592,7 +578,7 @@ class MainViewModel(
                     )
                 }
                     
-                Timber.d("启动模拟: ${'$'}{currentState.markedPosition}")
+                Timber.d("启动模拟: $marked")
                 true
             } else {
                 Timber.w("❌ 未选择位置，无法启动模拟 (markedPosition is null)")

@@ -31,6 +31,12 @@ import timber.log.Timber
  * - 各 Delegate 之间不直接引用，所有跨 Delegate 的状态共享通过 ViewModel 中转
  * - 例如：SimulationDelegate 需要知道当前是否为路线模式，通过 currentTabMode 字段
  *   由 MainFragment 在 Tab 切换时赋值，而非直接引用 RouteEditDelegate
+ *
+ * Service 通信双通道设计：
+ * - 状态查询（读取）：通过 ServiceConnector → flatMapLatest → StateFlow 响应式订阅
+ * - 控制指令（写入）：通过 startService(Intent) 发送 ACTION_START/STOP/UPDATE
+ *   原因：Android Service 的控制操作需要通过 Intent 触发前台服务启动，
+ *   而 ServiceConnector 的 Binder 通道仅用于状态查询和轻量操作
  */
 class SimulationDelegate(
     private val fragment: Fragment,
@@ -277,11 +283,6 @@ class SimulationDelegate(
             binding.statusText.text = "未模拟"
         }
     }
-    
-    /**
-     * 获取脉冲动画（供 MainFragment 在 onDestroyView 时清理）
-     */
-    fun getIdlePulseAnimator(): ObjectAnimator? = idlePulseAnimator
     
     /**
      * 清理动画资源

@@ -42,9 +42,9 @@ class LocationService : Service() {
     private val _simulationState = MutableStateFlow(SimulationState())
     val simulationState: StateFlow<SimulationState> = _simulationState.asStateFlow()
 
-    /** 路线播放状态（透传 RoutePlaybackEngine） */
-    val routePlaybackState: StateFlow<RoutePlaybackState>
-        get() = routePlaybackEngine?.state ?: MutableStateFlow(RoutePlaybackState()).asStateFlow()
+    /** 路线播放状态（engine 为空时返回默认值，engine 创建后自动桥接） */
+    private val _routePlaybackState = MutableStateFlow(RoutePlaybackState())
+    val routePlaybackState: StateFlow<RoutePlaybackState> = _routePlaybackState.asStateFlow()
 
     /** 地图状态（悬浮窗与主界面共享） */
     data class SharedMapState(
@@ -95,6 +95,8 @@ class LocationService : Service() {
         private const val NOTE_ACTION_SHOW = "com.mockloc.action.SHOW_JOYSTICK"
         private const val NOTE_ACTION_HIDE = "com.mockloc.action.HIDE_JOYSTICK"
 
+        /** 静态模拟状态标志（供无 Service 实例时查询，如 FloatingWindowManager 创建 Controller 时）
+         *  必须与实例变量 isRunning 和 _simulationState.isSimulating 保持同步 */
         @Volatile private var staticIsRunning = false
         fun isSimulating(): Boolean = staticIsRunning
     }
@@ -131,7 +133,6 @@ class LocationService : Service() {
     private var floatingWindowManager: FloatingWindowManager? = null
     private var isJoystickVisible = false
     private var routePlaybackEngine: RoutePlaybackEngine? = null
-    val playbackEngine: RoutePlaybackEngine? get() = routePlaybackEngine
     private var routeControlStateListener: ((Boolean) -> Unit)? = null
 
     fun setRouteControlStateListener(listener: ((Boolean) -> Unit)?) { routeControlStateListener = listener }
@@ -260,6 +261,7 @@ class LocationService : Service() {
         }
         serviceScope.launch {
             routePlaybackEngine?.state?.collect { state ->
+                _routePlaybackState.value = state
                 notifyRouteControlStateChanged(state.isPlaying)
                 // ✅ 修复：路线播放状态变化时，智能同步到 isSimulating
                 // 

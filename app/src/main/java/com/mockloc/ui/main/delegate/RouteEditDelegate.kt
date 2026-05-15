@@ -43,6 +43,7 @@ class RouteEditDelegate(
     private var routePolyline: Polyline? = null
     private var routePointMarkers: MutableList<Marker> = mutableListOf()
     private var selectedPointIndex: Int = -1
+    private var markerClickListenerSet = false
 
     /**
      * 上一次路线点列表的 hashCode，用于判断路线点是否发生变化
@@ -95,8 +96,11 @@ class RouteEditDelegate(
                 routePointMarkers.add(marker)
             }
             
-            // 设置全局 Marker 点击监听器
-            setupMarkerClickListener(aMap)
+            // 设置全局 Marker 点击监听器（仅首次）
+            if (!markerClickListenerSet) {
+                setupMarkerClickListener(aMap)
+                markerClickListenerSet = true
+            }
         }
         
         // 更新路线点计数
