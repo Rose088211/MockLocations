@@ -11,6 +11,7 @@ import com.mockloc.service.RoutePlaybackState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import timber.log.Timber
 
 /**
@@ -29,6 +31,7 @@ import timber.log.Timber
  * 3. Service 断开/重连时自动回退默认值 + 自动重新订阅
  * 4. execute/query 安全执行，无需 ?. 判空
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class LocationServiceConnector(private val context: Context) {
 
     // ==================== 连接状态 ====================
@@ -40,6 +43,7 @@ class LocationServiceConnector(private val context: Context) {
     }
 
     private val connectorScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    @Volatile private var isDestroyed = false
     private var serviceConnection: ServiceConnection? = null
     private var boundService: LocationService? = null
 
@@ -111,6 +115,10 @@ class LocationServiceConnector(private val context: Context) {
     // ==================== 绑定/解绑 ====================
 
     fun bind() {
+        if (isDestroyed) {
+            Timber.w("ServiceConnector: bind called after destroy, skip")
+            return
+        }
         if (_connectionState.value is ConnectionState.Connecting ||
             _connectionState.value is ConnectionState.Connected) {
             Timber.d("ServiceConnector: already bound or connecting, skip")
@@ -156,6 +164,19 @@ class LocationServiceConnector(private val context: Context) {
         serviceConnection = null
         _connectionState.value = ConnectionState.Disconnected
         Timber.d("ServiceConnector: service unbound")
+    }
+
+    /**
+     * 销毁 Connector，取消 connectorScope 并释放所有资源
+     * 必须在 ViewModel onCleared 时调用，防止 scope 泄漏
+     * 调用后不可再 bind()
+     */
+    fun destroy() {
+        if (isDestroyed) return
+        isDestroyed = true
+        unbind()
+        connectorScope.cancel()
+        Timber.d("ServiceConnector: destroyed, connectorScope cancelled")
     }
 
     // ==================== 便捷属性 ====================

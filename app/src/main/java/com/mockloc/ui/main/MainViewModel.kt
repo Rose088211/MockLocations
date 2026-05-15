@@ -1000,8 +1000,8 @@ class MainViewModel(
         locationClient?.onDestroy()
         locationClient = null
 
-        // ✅ 解绑 ServiceConnector
-        serviceConnector.unbind()
+        // ✅ 销毁 ServiceConnector（unbind + 取消 connectorScope，防止协程泄漏）
+        serviceConnector.destroy()
 
         // ✅ 移除应用生命周期监听器，防止内存泄漏
         ProcessLifecycleOwner.get().lifecycle.removeObserver(appLifecycleObserver)
