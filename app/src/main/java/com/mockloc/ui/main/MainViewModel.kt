@@ -13,6 +13,7 @@ import com.amap.api.location.AMapLocationClient
 import com.amap.api.location.AMapLocationClientOption
 import com.amap.api.maps.model.LatLng
 import com.mockloc.core.common.AppResult
+import com.mockloc.core.common.SimulationState
 import com.mockloc.core.service.LocationServiceConnector
 import com.mockloc.data.repository.LocationRepository
 import com.mockloc.data.repository.RouteRepository
@@ -72,14 +73,6 @@ class MainViewModel(
         val results: List<PoiSearchHelper.PlaceItem> = emptyList(),
         val isVisible: Boolean = false,
         val isLoading: Boolean = false
-    )
-
-    /** 模拟状态（字段与 LocationService.SimulationState 对齐，通过 init collect 同步） */
-    data class SimulationState(
-        val isSimulating: Boolean = false,
-        val isAutoMoving: Boolean = false,
-        val speedMode: String = "walk",
-        val currentSpeed: Float = 1.4f
     )
 
     /** 路线模式状态 */
@@ -176,25 +169,13 @@ class MainViewModel(
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
         Timber.d("Registered app lifecycle observer for route control window")
 
-        // ✅ 收集 Service 端的模拟状态，同步到本地 _simulationState
-        // 解决问题：Service 端模拟停止后，ViewModel 的 isSimulating 未更新，导致 UI 不刷新
-        // 注意：LocationService.SimulationState 与 MainViewModel.SimulationState 是不同的类，需要手动映射
+        // 收集 Service 端的模拟状态，直接赋值（统一 SimulationState，无需手动映射）
         viewModelScope.launch {
             serviceConnector.simulationState.collect { serviceState ->
                 val localState = _simulationState.value
-                if (localState.isSimulating != serviceState.isSimulating ||
-                    localState.isAutoMoving != serviceState.isAutoMoving ||
-                    localState.speedMode != serviceState.speedMode ||
-                    localState.currentSpeed != serviceState.currentSpeed) {
-                    Timber.d("Service simulationState 变化: isSimulating=${serviceState.isSimulating}, speedMode=${serviceState.speedMode}, currentSpeed=${serviceState.currentSpeed}, 同步到本地")
-                    _simulationState.update {
-                        it.copy(
-                            isSimulating = serviceState.isSimulating,
-                            isAutoMoving = serviceState.isAutoMoving,
-                            speedMode = serviceState.speedMode,
-                            currentSpeed = serviceState.currentSpeed
-                        )
-                    }
+                if (localState != serviceState) {
+                    Timber.d("Service simulationState 变化: $serviceState, 同步到本地")
+                    _simulationState.value = serviceState
                 }
             }
         }

@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.chip.Chip
 import com.mockloc.R
 import com.mockloc.databinding.FragmentMainBinding
+import com.mockloc.core.common.SimulationState
 import com.mockloc.service.LocationService
 import com.mockloc.ui.main.MainViewModel
 import com.mockloc.util.AnimationHelper
@@ -266,7 +267,7 @@ class SimulationDelegate(
      * @param state 模拟状态
      * @param currentTabMode 当前 Tab 模式（0=单点模式，1=路线模式）
      */
-    fun updateSimulationUI(state: MainViewModel.SimulationState, currentTabMode: Int) {
+    fun updateSimulationUI(state: SimulationState, currentTabMode: Int) {
         // 单点/路线模式统一风格：模拟中 → ic_fly，未模拟 → ic_position + 脉冲动画
         if (state.isSimulating) {
             binding.fab.setImageResource(R.drawable.ic_fly)

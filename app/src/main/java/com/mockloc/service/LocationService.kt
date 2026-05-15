@@ -26,6 +26,7 @@ import timber.log.Timber
 import com.mockloc.VirtualLocationApp
 import com.mockloc.service.RoutePoint
 import com.mockloc.service.RoutePlaybackState
+import com.mockloc.core.common.SimulationState
 import com.mockloc.repository.PoiSearchHelper
 
 /**
@@ -42,9 +43,12 @@ class LocationService : Service() {
     private val _simulationState = MutableStateFlow(SimulationState())
     val simulationState: StateFlow<SimulationState> = _simulationState.asStateFlow()
 
-    /** 路线播放状态（engine 为空时返回默认值，engine 创建后自动桥接） */
-    private val _routePlaybackState = MutableStateFlow(RoutePlaybackState())
-    val routePlaybackState: StateFlow<RoutePlaybackState> = _routePlaybackState.asStateFlow()
+    /** 路线播放状态（通过 routePlaybackEngineRef + flatMapLatest 自动桥接，无时序依赖） */
+    private val routePlaybackEngineRef = MutableStateFlow<RoutePlaybackEngine?>(null)
+    val routePlaybackState: StateFlow<RoutePlaybackState> = routePlaybackEngineRef
+        .flatMapLatest { engine ->
+            engine?.state ?: flowOf(RoutePlaybackState())
+        }.stateIn(serviceScope, SharingStarted.Eagerly, RoutePlaybackState())
 
     /** 地图状态（悬浮窗与主界面共享） */
     data class SharedMapState(
@@ -57,13 +61,6 @@ class LocationService : Service() {
     )
     private val _sharedMapState = MutableStateFlow(SharedMapState())
     val sharedMapState: StateFlow<SharedMapState> = _sharedMapState.asStateFlow()
-
-    data class SimulationState(
-        val isSimulating: Boolean = false,
-        val isAutoMoving: Boolean = false,
-        val speedMode: String = "walk",
-        val currentSpeed: Float = 1.4f
-    )
 
     // ── 更新共享地图状态 ──
     fun updateSharedMapState(centerLat: Double, centerLng: Double, zoom: Float, 
@@ -259,28 +256,20 @@ class LocationService : Service() {
         routePlaybackEngine = RoutePlaybackEngine(serviceScope) { latLng, bearing ->
             updatePlaybackPosition(latLng.longitude, latLng.latitude, positionInjector.altitude, bearing)
         }
+        // 将 engine 引用写入 StateFlow，routePlaybackState 通过 flatMapLatest 自动订阅
+        routePlaybackEngineRef.value = routePlaybackEngine
         serviceScope.launch {
             routePlaybackEngine?.state?.collect { state ->
-                _routePlaybackState.value = state
                 notifyRouteControlStateChanged(state.isPlaying)
-                // ✅ 修复：路线播放状态变化时，智能同步到 isSimulating
-                // 
-                // 逻辑说明：
-                // 1. 路线开始播放 → isSimulating = true（覆盖任何之前的状态）
-                // 2. 路线停止/暂停 → 只有在 isRunning=false 时才设置 isSimulating=false
-                //    （如果 isRunning=true，说明有单点定位在运行，不要覆盖）
+                // 路线播放状态变化时，智能同步到 isSimulating
                 if (state.isPlaying) {
-                    // 路线正在播放 → 强制设置为模拟中
                     _simulationState.update { it.copy(isSimulating = true) }
                     Timber.d("🎬 Route playing → isSimulating=true")
                 } else {
-                    // 路线未播放（停止/暂停/启动中）
                     if (!isRunning) {
-                        // 没有单点定位在运行 → 可以安全设置为 false
                         _simulationState.update { it.copy(isSimulating = false) }
                         Timber.d("🎬 Route stopped & not running → isSimulating=false")
                     } else {
-                        // 有单点定位在运行 → 保持 isSimulating=true，不要覆盖
                         Timber.d("🎬 Route stopped but running → keep isSimulating=true (single-point mode)")
                     }
                 }
@@ -400,6 +389,7 @@ class LocationService : Service() {
         floatingWindowManager = null
         routePlaybackEngine?.destroy()
         routePlaybackEngine = null
+        routePlaybackEngineRef.value = null
         positionInjector.removeTestProviders()
         try { unregisterReceiver(noteActionReceiver) } catch (e: Exception) { Timber.w(e) }
         prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)

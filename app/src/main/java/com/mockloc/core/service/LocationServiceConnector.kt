@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import com.mockloc.core.common.SimulationState
 import com.mockloc.service.LocationService
 import com.mockloc.service.RoutePlaybackState
 import kotlinx.coroutines.CoroutineScope
@@ -51,13 +52,13 @@ class LocationServiceConnector(private val context: Context) {
      * 模拟状态：从 LocationService.simulationState 透传
      * Service 断开时自动回退默认值（isSimulating=false）
      */
-    val simulationState: StateFlow<LocationService.SimulationState> = _connectionState
+    val simulationState: StateFlow<SimulationState> = _connectionState
         .flatMapLatest { state ->
             when (state) {
                 is ConnectionState.Connected -> state.service.simulationState
-                else -> flowOf(LocationService.SimulationState())
+                else -> flowOf(SimulationState())
             }
-        }.stateIn(connectorScope, SharingStarted.Eagerly, LocationService.SimulationState())
+        }.stateIn(connectorScope, SharingStarted.Eagerly, SimulationState())
 
     /**
      * 路线播放状态：从 LocationService.routePlaybackState 透传
