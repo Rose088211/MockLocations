@@ -19,33 +19,45 @@ class WindowViewHelper(
         controller.show()
         val view = controller.rootView
         if (view != null) {
+            val otherControllers = allControllers
+                .filterKeys { it != windowType }
+                .values
+                .filterNotNull()
+                .filter { it.rootView?.parent != null }
+
             if (view.parent != null) {
-                Timber.d("$windowType view already shown")
+                view.visibility = View.VISIBLE
+                view.alpha = 1f
+                hideAndRemoveOthers(otherControllers)
                 onComplete(windowType)
                 return
             }
 
-            val otherViews = getOtherVisibleViews(windowType, allControllers)
-
-            if (otherViews.isEmpty()) {
+            if (otherControllers.isEmpty()) {
                 view.alpha = 0f
                 addViewSafe(view)
                 setupDragHelper(view)
                 animationHelper.fadeIn(view)
             } else {
-                animationHelper.fadeOutMultipleViews(otherViews) {
-                    showViewWithDrag(view)
-                }
+                hideAndRemoveOthers(otherControllers)
+                showViewWithDrag(view)
             }
             onComplete(windowType)
         }
     }
 
-    private fun getOtherVisibleViews(targetType: WindowType, allControllers: Map<WindowType, WindowController?>): List<View> {
-        return allControllers
-            .filterKeys { it != targetType }
-            .values
-            .mapNotNull { it?.rootView?.takeIf { v -> v.parent != null } }
+    private fun hideAndRemoveOthers(otherControllers: List<WindowController>) {
+        otherControllers.forEach { other ->
+            other.hide()
+            other.rootView?.let { view ->
+                try {
+                    windowManager.removeViewImmediate(view)
+                    Timber.d("Removed and hid other view: $view")
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to remove other view")
+                }
+            }
+        }
     }
 
     private fun showViewWithDrag(view: View) {
