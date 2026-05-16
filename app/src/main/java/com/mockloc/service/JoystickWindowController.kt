@@ -5,21 +5,12 @@ import android.content.Context
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.LinearLayout
-import androidx.core.content.ContextCompat
-import com.mockloc.R
 import com.mockloc.util.PrefsConfig
 import com.mockloc.widget.ButtonView
 import com.mockloc.widget.JoystickView
 import timber.log.Timber
 
-/**
- * 摇杆窗口控制器
- * 
- * 负责管理悬浮窗中的摇杆/按钮控制界面
- * 包括：顶部控制栏、摇杆区域、底部速度选择栏
- */
 class JoystickWindowController(
     private val context: Context,
     private val service: LocationService,
@@ -30,30 +21,25 @@ class JoystickWindowController(
 
     override var rootView: View? = null
         private set
-    
+
     override var isInitialized: Boolean = false
         private set
-    
+
     override var isVisible: Boolean = false
         private set
+    override val windowType: WindowType = WindowType.JOYSTICK
 
-    // 内部视图引用
     private var joystickView: JoystickView? = null
     private var buttonView: ButtonView? = null
     private var joystickArea: FrameLayout? = null
-    
-    // 主题色
-    private var primaryColor: Int = 0
-    private var textSecondary: Int = 0
-    private var surface: Int = 0
-    private var surfaceVariant: Int = 0
-    private var divider: Int = 0
+
+    private val uiBuilder = JoystickUiBuilder(context, service)
 
     override fun initialize() {
         if (isInitialized) return
-        
+
         try {
-            initColors()
+            uiBuilder.initColors()
             createJoystickLayout()
             isInitialized = true
             Timber.d("JoystickWindowController initialized")
@@ -84,143 +70,58 @@ class JoystickWindowController(
         rootView = null
         isInitialized = false
         isVisible = false
-        
-        // 清理 service 引用，防止内存泄漏
-        // service 引用由外部管理，这里只清理内部回调
-        
         Timber.d("JoystickWindowController destroyed")
     }
 
-    /**
-     * 摇杆类型变化时切换显示（圆形摇杆 / 八方向按钮）
-     */
     fun onJoystickTypeChanged() {
         val spJoystickType = service.getSharedPreferences(PrefsConfig.SETTINGS, 0)
             .getInt("joystick_type", 0)
         updateJoystickVisibility(spJoystickType)
         Timber.d("Joystick type changed to: $spJoystickType")
     }
-    
-    /**
-     * 根据摇杆类型更新视图显示
-     * @param joystickType 0=摇杆模式，1=按钮模式
-     */
+
     private fun updateJoystickVisibility(joystickType: Int) {
         if (joystickType == 1) {
-            // 按钮模式
             joystickView?.visibility = android.view.View.GONE
             buttonView?.visibility = android.view.View.VISIBLE
         } else {
-            // 摇杆模式（默认）
             joystickView?.visibility = android.view.View.VISIBLE
             buttonView?.visibility = android.view.View.GONE
         }
     }
 
-    /**
-     * 初始化颜色（从主题读取）
-     */
-    private fun initColors() {
-        val themedContext = com.mockloc.util.ThemeUtils.createThemedContext(context).first
-        primaryColor = ContextCompat.getColor(themedContext, R.color.primary)
-        textSecondary = ContextCompat.getColor(themedContext, R.color.text_secondary)
-        surface = ContextCompat.getColor(themedContext, R.color.surface)
-        surfaceVariant = ContextCompat.getColor(themedContext, R.color.surface_variant)
-        divider = ContextCompat.getColor(themedContext, R.color.divider)
-    }
-
-    /**
-     * 创建摇杆布局
-     */
     @SuppressLint("ClickableViewAccessibility")
     private fun createJoystickLayout() {
         val density = context.resources.displayMetrics.density
         val dp = { v: Int -> (v * density).toInt() }
 
-        // 主容器
         val container = DragLinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             val bg = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                setColor(surface)
+                setColor(uiBuilder.surface)
                 cornerRadius = 16f * density
-                setStroke(dp(1), divider)
+                setStroke(dp(1), uiBuilder.divider)
             }
             background = bg
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
 
-        // 顶部控制栏
-        val topRow = createTopRow(dp)
+        val topRow = uiBuilder.createTopRow(dp, onSwitchToHistory, onSwitchToMap)
         container.addView(topRow)
 
-        // 摇杆区域
         joystickArea = createJoystickArea(dp)
         container.addView(joystickArea)
-        
-        // 排除摇杆区域的拖动（避免操控时窗口跟着动）
+
         container.dragExcludeView = joystickArea
 
-        // 底部速度栏
-        val bottomRow = createBottomRow(dp)
+        val bottomRow = uiBuilder.createBottomRow(dp)
         container.addView(bottomRow)
 
         rootView = container
     }
 
-    /**
-     * 创建顶部控制栏（移动/历史/地图按钮）
-     */
-    private fun createTopRow(dp: (Int) -> Int): LinearLayout {
-        val ctrlBtnSize = dp(30)
-        
-        fun makeCircleBgSelector() = android.graphics.drawable.StateListDrawable().apply {
-            val normalBg = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(surfaceVariant)
-            }
-            val pressedBg = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(divider)
-            }
-            addState(intArrayOf(android.R.attr.state_pressed), pressedBg)
-            addState(intArrayOf(), normalBg)
-        }
-
-        fun makeCircleBtn(iconRes: Int, desc: String, iconColor: Int = textSecondary) = ImageButton(context).apply {
-            setImageResource(iconRes)
-            background = makeCircleBgSelector()
-            setColorFilter(iconColor)
-            contentDescription = desc
-        }
-
-        val topRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-
-        val btnMove = makeCircleBtn(R.drawable.ic_move, "移动").apply { setColorFilter(primaryColor) }
-        val btnHistory = makeCircleBtn(R.drawable.ic_history, "历史")
-        val btnMap = makeCircleBtn(R.drawable.ic_map, "地图")
-
-        topRow.addView(btnMove, LinearLayout.LayoutParams(ctrlBtnSize, ctrlBtnSize))
-        topRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        topRow.addView(btnHistory, LinearLayout.LayoutParams(ctrlBtnSize, ctrlBtnSize))
-        topRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        topRow.addView(btnMap, LinearLayout.LayoutParams(ctrlBtnSize, ctrlBtnSize))
-
-        // 按钮点击事件
-        btnMove.setOnClickListener { /* 当前模式，暂不处理 */ }
-        btnHistory.setOnClickListener { onSwitchToHistory() }
-        btnMap.setOnClickListener { onSwitchToMap() }
-
-        return topRow
-    }
-
-    /**
-     * 创建摇杆区域（包含圆形摇杆和八方向按钮）
-     */
     private fun createJoystickArea(dp: (Int) -> Int): FrameLayout {
         val joystickArea = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -233,20 +134,17 @@ class JoystickWindowController(
             }
         }
 
-        // 圆形摇杆
         joystickView = JoystickView(context).apply {
             val size = dp(96)
             layoutParams = FrameLayout.LayoutParams(size, size, Gravity.CENTER)
-            
-            // 读取触觉反馈设置
+
             val prefs = context.getSharedPreferences(PrefsConfig.SETTINGS, 0)
             val hapticEnabled = prefs.getBoolean("joystick_haptic", true)
             setHapticEnabled(hapticEnabled)
         }
 
-        // 八方向按钮
         buttonView = ButtonView(context).apply {
-            setPrimaryColor(primaryColor)
+            setPrimaryColor(uiBuilder.primaryColor)
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -254,17 +152,14 @@ class JoystickWindowController(
             )
         }
 
-        // 根据设置决定显示哪个
         val spJoystickType = context.getSharedPreferences(PrefsConfig.SETTINGS, 0)
             .getInt("joystick_type", 0)
-        
-        // ✅ 复用统一的显示逻辑
+
         updateJoystickVisibility(spJoystickType)
 
         joystickArea.addView(joystickView)
         joystickArea.addView(buttonView)
 
-        // 设置回调
         joystickView?.setOnMoveListener { auto, angle, r ->
             onDirectionChanged(auto, angle, r)
         }
@@ -278,88 +173,7 @@ class JoystickWindowController(
         return joystickArea
     }
 
-    /**
-     * 创建底部速度选择栏（步行/跑步/骑行）
-     */
-    private fun createBottomRow(dp: (Int) -> Int): LinearLayout {
-        val speedBtnSize = dp(30)
-        
-        fun makeCircleBgSelector() = android.graphics.drawable.StateListDrawable().apply {
-            val normalBg = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(surfaceVariant)
-            }
-            val pressedBg = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(divider)
-            }
-            addState(intArrayOf(android.R.attr.state_pressed), pressedBg)
-            addState(intArrayOf(), normalBg)
-        }
-
-        fun makeCircleBtn(iconRes: Int, desc: String, iconColor: Int = textSecondary) = ImageButton(context).apply {
-            setImageResource(iconRes)
-            background = makeCircleBgSelector()
-            setColorFilter(iconColor)
-            contentDescription = desc
-        }
-
-        val bottomRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-
-        val btnWalk = makeCircleBtn(R.drawable.ic_walk, "步行").apply { setColorFilter(primaryColor) }
-        val btnRun = makeCircleBtn(R.drawable.ic_run, "跑步")
-        val btnBike = makeCircleBtn(R.drawable.ic_bike, "骑行")
-
-        bottomRow.addView(btnWalk, LinearLayout.LayoutParams(speedBtnSize, speedBtnSize))
-        bottomRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        bottomRow.addView(btnRun, LinearLayout.LayoutParams(speedBtnSize, speedBtnSize))
-        bottomRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        bottomRow.addView(btnBike, LinearLayout.LayoutParams(speedBtnSize, speedBtnSize))
-
-        // 速度按钮点击事件
-        val speedBtns = listOf(btnWalk, btnRun, btnBike)
-        fun selectSpeedBtn(selected: ImageButton) {
-            speedBtns.forEach { it.setColorFilter(textSecondary) }
-            selected.setColorFilter(primaryColor)
-        }
-
-        btnWalk.setOnClickListener { 
-            selectSpeedBtn(btnWalk)
-            service.setSpeedMode("walk")
-        }
-        btnRun.setOnClickListener { 
-            selectSpeedBtn(btnRun)
-            service.setSpeedMode("run")
-        }
-        btnBike.setOnClickListener { 
-            selectSpeedBtn(btnBike)
-            service.setSpeedMode("bike")
-        }
-
-        // 恢复上次的速度模式
-        val savedMode = context.getSharedPreferences(PrefsConfig.SETTINGS, Context.MODE_PRIVATE)
-            .getString("speed_mode", "walk") ?: "walk"
-        service.setSpeedMode(savedMode)
-        
-        when (savedMode) {
-            "walk" -> selectSpeedBtn(btnWalk)
-            "run" -> selectSpeedBtn(btnRun)
-            "bike" -> selectSpeedBtn(btnBike)
-        }
-
-        return bottomRow
-    }
-
-    /**
-     * 获取摇杆视图（用于外部访问）
-     */
     fun getJoystickView(): JoystickView? = joystickView
 
-    /**
-     * 获取按钮视图（用于外部访问）
-     */
     fun getButtonView(): ButtonView? = buttonView
 }

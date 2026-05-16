@@ -24,13 +24,14 @@ class HistoryActivity : AppCompatActivity() {
     private lateinit var searchAdapter: SearchHistoryAdapter
     
     // ✅ Phase 1: Repository 替代直接 DAO 访问
-    private val locationRepository by lazy {
-        val db = com.mockloc.VirtualLocationApp.getDatabase()
-        LocationRepository(db.historyLocationDao(), db.favoriteLocationDao())
+    private val locationRepository: LocationRepository by lazy {
+        org.koin.java.KoinJavaComponent.get(LocationRepository::class.java)
     }
     private val searchRepository by lazy {
-        val db = com.mockloc.VirtualLocationApp.getDatabase()
-        SearchRepository(db.searchHistoryDao(), com.mockloc.repository.PoiSearchHelper(this))
+        SearchRepository(
+            org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.SearchHistoryDao::class.java),
+            com.mockloc.data.search.PoiSearchHelper(this)
+        )
     }
     
     // 当前选中的标签：0=位置记录, 1=搜索记录
@@ -117,8 +118,8 @@ class HistoryActivity : AppCompatActivity() {
             
             // 添加淡入淡出动画
             itemAnimator = androidx.recyclerview.widget.DefaultItemAnimator().apply {
-                addDuration = com.mockloc.util.AnimationConfig.getFadeInDuration()
-                removeDuration = com.mockloc.util.AnimationConfig.getFadeOutDuration()
+                addDuration = com.mockloc.core.animation.AnimationManager.getFadeInDuration()
+                removeDuration = com.mockloc.core.animation.AnimationManager.getFadeOutDuration()
             }
         }
     }
@@ -189,8 +190,8 @@ class HistoryActivity : AppCompatActivity() {
                     if (binding.historyList.adapter !is HistoryAdapter) {
                         binding.historyList.adapter = locationAdapter
                         binding.historyList.itemAnimator = androidx.recyclerview.widget.DefaultItemAnimator().apply {
-                            addDuration = com.mockloc.util.AnimationConfig.getFadeInDuration()
-                            removeDuration = com.mockloc.util.AnimationConfig.getFadeOutDuration()
+                            addDuration = com.mockloc.core.animation.AnimationManager.getFadeInDuration()
+                            removeDuration = com.mockloc.core.animation.AnimationManager.getFadeOutDuration()
                         }
                     }
                     locationAdapter.submitList(historyItems)
@@ -207,8 +208,8 @@ class HistoryActivity : AppCompatActivity() {
                     if (binding.historyList.adapter !is SearchHistoryAdapter) {
                         binding.historyList.adapter = searchAdapter
                         binding.historyList.itemAnimator = androidx.recyclerview.widget.DefaultItemAnimator().apply {
-                            addDuration = com.mockloc.util.AnimationConfig.getFadeInDuration()
-                            removeDuration = com.mockloc.util.AnimationConfig.getFadeOutDuration()
+                            addDuration = com.mockloc.core.animation.AnimationManager.getFadeInDuration()
+                            removeDuration = com.mockloc.core.animation.AnimationManager.getFadeOutDuration()
                         }
                     }
                     searchAdapter.submitList(searchItems)

@@ -4,7 +4,7 @@ import com.mockloc.core.common.AppResult
 import com.mockloc.core.common.safeCall
 import com.mockloc.data.db.SearchHistory
 import com.mockloc.data.db.SearchHistoryDao
-import com.mockloc.repository.PoiSearchHelper
+import com.mockloc.data.search.PoiSearchHelper
 import timber.log.Timber
 
 /**

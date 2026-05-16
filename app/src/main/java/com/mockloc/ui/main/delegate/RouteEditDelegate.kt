@@ -13,30 +13,14 @@ import com.amap.api.maps.model.PolylineOptions
 import com.mockloc.R
 import com.mockloc.databinding.FragmentMainBinding
 import com.mockloc.ui.main.MainViewModel
-import com.mockloc.util.AnimationHelper
+import com.mockloc.ui.main.RouteViewModel
+import com.mockloc.core.animation.AnimationManager
 import timber.log.Timber
 
-/**
- * 路线编辑委托类
- *
- * 职责：
- * - 管理路线点和折线的显示/更新
- * - 处理路线点的点击编辑（显示/隐藏编辑按钮）
- * - 删除选中的路线点
- * - 创建路线点标记图标
- * - 响应路线状态变化
- *
- * 坐标系说明：
- * - 路线点使用 GCJ-02 坐标系（国测局坐标），与高德地图一致
- * - 无需额外的坐标转换即可直接用于 AMap 的 Marker 和 Polyline
- *
- * 设计说明：
- * - 本 Delegate 不直接持有 AMap 引用，通过 onGetAMap 回调获取，
- *   避免与地图生命周期强耦合
- */
 class RouteEditDelegate(
     private val fragment: Fragment,
     private val viewModel: MainViewModel,
+    private val routeViewModel: RouteViewModel,
     private val binding: FragmentMainBinding
 ) {
     
@@ -45,19 +29,9 @@ class RouteEditDelegate(
     private var selectedPointIndex: Int = -1
     private var markerClickListenerSet = false
 
-    /**
-     * 上一次路线点列表的 hashCode，用于判断路线点是否发生变化
-     *
-     * 避免重复绘制：当 ViewModel 状态通知到达但路线点实际未改变时，
-     * 跳过清除+重绘操作，减少不必要的 Marker/Polyline 创建和地图刷新
-     */
     private var lastRoutePointsHash: Int = 0
     
-    /**
-     * 更新路线 UI（响应 ViewModel 状态变化）
-     */
-    fun updateRouteUI(state: MainViewModel.RouteState) {
-        // 需要外部传入 aMap 实例，这里通过回调获取
+    fun updateRouteUI(state: RouteViewModel.RouteState) {
         val aMap = onGetAMap?.invoke() ?: return
         
         val pointsHash = state.routePoints.hashCode()
@@ -65,7 +39,6 @@ class RouteEditDelegate(
             lastRoutePointsHash = pointsHash
             clearRouteDisplay(aMap)
             
-            // 绘制路线折线
             if (state.routePoints.size >= 2) {
                 val points = state.routePoints.map { it.latLng }
                 routePolyline = aMap.addPolyline(PolylineOptions()
@@ -75,7 +48,6 @@ class RouteEditDelegate(
                     .geodesic(true))
             }
             
-            // 添加路线点标记
             state.routePoints.forEachIndexed { index, point ->
                 val label = when {
                     index == 0 -> "起"
@@ -96,24 +68,18 @@ class RouteEditDelegate(
                 routePointMarkers.add(marker)
             }
             
-            // 设置全局 Marker 点击监听器（仅首次）
             if (!markerClickListenerSet) {
                 setupMarkerClickListener(aMap)
                 markerClickListenerSet = true
             }
         }
         
-        // 更新路线点计数
         val pointCount = state.routePoints.size
         binding.routePointCount.text = "$pointCount 个点"
         
-        // 更新播放状态相关 UI
         updatePlaybackUI(state)
     }
     
-    /**
-     * 清除路线显示
-     */
     private fun clearRouteDisplay(aMap: AMap) {
         routePolyline?.remove()
         routePolyline = null
@@ -121,9 +87,6 @@ class RouteEditDelegate(
         routePointMarkers.clear()
     }
     
-    /**
-     * 设置 Marker 点击监听器
-     */
     private fun setupMarkerClickListener(aMap: AMap) {
         aMap.setOnMarkerClickListener { clickedMarker ->
             val clickedIndex = routePointMarkers.indexOf(clickedMarker)
@@ -136,10 +99,7 @@ class RouteEditDelegate(
         }
     }
     
-    /**
-     * 更新播放状态相关 UI
-     */
-    private fun updatePlaybackUI(state: MainViewModel.RouteState) {
+    private fun updatePlaybackUI(state: RouteViewModel.RouteState) {
         val playback = state.playbackState
         
         if (playback.isPlaying) {
@@ -152,48 +112,37 @@ class RouteEditDelegate(
             binding.routeProgress.progress = (playback.progress * 100).toInt()
         }
         
-        // 更新循环按钮颜色
         val loopColor = if (playback.isLooping) R.color.primary else R.color.text_hint
         binding.routeLoopBtn.imageTintList = android.content.res.ColorStateList.valueOf(
             ContextCompat.getColor(fragment.requireContext(), loopColor)
         )
         
-        // 更新移动模式图标
         val movementIconRes = when (state.movementMode) {
-            MainViewModel.MovementMode.WALK -> R.drawable.ic_walk
-            MainViewModel.MovementMode.RUN -> R.drawable.ic_run
-            MainViewModel.MovementMode.BIKE -> R.drawable.ic_bike
+            RouteViewModel.MovementMode.WALK -> R.drawable.ic_walk
+            RouteViewModel.MovementMode.RUN -> R.drawable.ic_run
+            RouteViewModel.MovementMode.BIKE -> R.drawable.ic_bike
         }
         binding.routeMovementModeBtn.setImageResource(movementIconRes)
     }
     
-    /**
-     * 显示路线点编辑按钮
-     */
     fun showRoutePointEditButtons(index: Int) {
         hideRoutePointEditButtons()
         
         selectedPointIndex = index
         
         binding.routePointEditContainer.visibility = View.VISIBLE
-        AnimationHelper.slideUp(binding.routePointEditContainer, 200)
+        AnimationManager.slideUp(binding.routePointEditContainer, 200)
     }
     
-    /**
-     * 隐藏路线点编辑按钮
-     */
     fun hideRoutePointEditButtons() {
         selectedPointIndex = -1
         binding.routePointEditContainer.visibility = View.GONE
     }
     
-    /**
-     * 删除选中的路线点
-     */
     fun deleteSelectedRoutePoint() {
         if (selectedPointIndex < 0) return
         
-        val routeState = viewModel.routeState.value
+        val routeState = routeViewModel.routeState.value
         val pointCount = routeState.routePoints.size
         val pointLabel = when {
             selectedPointIndex == 0 -> "起点"
@@ -201,29 +150,12 @@ class RouteEditDelegate(
             else -> "第 ${selectedPointIndex + 1} 个点"
         }
         
-        viewModel.removeRoutePointAt(selectedPointIndex)
+        routeViewModel.removeRoutePointAt(selectedPointIndex)
         hideRoutePointEditButtons()
         
         com.mockloc.util.UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_route_point_deleted, pointLabel))
     }
     
-    /**
-     * 创建路线点标记图标
-     *
-     * 绘制水滴形标记，整体结构为：上方圆形区域 + 下方锥形尖端。
-     * 圆形区域内居中显示序号文字（起点显示"起"，终点显示"终"，中间点显示序号）。
-     *
-     * 绘制逻辑：
-     * 1. 计算圆形与锥形交汇处的切线角度（halfAngleRad），确定弧线起止角度
-     * 2. 从尖端底部 (cx, tipY) 出发，用三次贝塞尔曲线（cubicTo）平滑过渡到圆形右侧
-     * 3. 沿圆形画弧线（arcTo），跨越顶部回到左侧
-     * 4. 再用三次贝塞尔曲线从左侧平滑过渡回尖端底部
-     * 5. 填充背景色，描边半透明白色边框，最后在圆形中心绘制文字标签
-     *
-     * @param label 标记文字（"起"、"终" 或序号字符串）
-     * @param bgColor 背景填充色（起点/终点/中间点使用不同颜色）
-     * @return 用于 AMap Marker 的 BitmapDescriptor
-     */
     private fun createRoutePointIcon(label: String, bgColor: Int): com.amap.api.maps.model.BitmapDescriptor {
         val dp = fragment.resources.displayMetrics.density
         val circleR = 10f * dp
@@ -285,16 +217,6 @@ class RouteEditDelegate(
         return BitmapDescriptorFactory.fromBitmap(bitmap)
     }
     
-    /**
-     * 设置路线点编辑相关的按钮点击监听器
-     *
-     * 从 MainFragment.setupClickListeners() 迁移而来，
-     * 将路线点编辑按钮的点击逻辑集中到本 Delegate 中管理。
-     *
-     * 包含：
-     * - 删除选中的路线点按钮
-     * - 取消选择路线点按钮
-     */
     fun setupClickListeners() {
         binding.btnDeleteRoutePoint.setOnClickListener {
             deleteSelectedRoutePoint()
@@ -305,14 +227,5 @@ class RouteEditDelegate(
         }
     }
 
-    /**
-     * 获取 AMap 实例的回调（由 MainFragment 提供）
-     *
-     * 设计原因：Delegate 不直接持有 AMap 引用。AMap 的生命周期与 MapView/Fragment 紧密绑定，
-     * 直接持有容易导致地图销毁后仍操作已释放的资源。通过回调在需要时获取当前有效的 AMap 实例，
-     * 若地图未就绪或已销毁则回调返回 null，安全跳过绘制操作。
-     *
-     * @return 当前有效的 AMap 实例，若地图未就绪则返回 null
-     */
     var onGetAMap: (() -> AMap?)? = null
 }

@@ -1,0 +1,52 @@
+package com.mockloc.service
+
+import android.content.Intent
+import android.location.Criteria
+import android.location.LocationManager
+import com.mockloc.util.MapUtils
+import timber.log.Timber
+
+class ServiceCommandHandler(
+    private val positionInjector: PositionInjector,
+    private val simulationController: SimulationController,
+    private val getAltitudeFromPrefs: () -> Double
+) {
+
+    fun handleActionStart(intent: Intent) {
+        val latitude = intent.getDoubleExtra(LocationService.EXTRA_LATITUDE, 0.0)
+        val longitude = intent.getDoubleExtra(LocationService.EXTRA_LONGITUDE, 0.0)
+        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
+            Timber.e("Invalid coordinates in ACTION_START: lat=$latitude, lng=$longitude")
+            return
+        }
+        positionInjector.updateAltitude(intent.getDoubleExtra(LocationService.EXTRA_ALTITUDE, getAltitudeFromPrefs()))
+        val isGcj02 = intent.getBooleanExtra(LocationService.EXTRA_COORD_GCJ02, true)
+        if (isGcj02 && latitude != 0.0 && longitude != 0.0) {
+            val wgs = MapUtils.gcj02ToWgs84(longitude, latitude)
+            simulationController.startSimulation(wgs[1], wgs[0])
+        } else {
+            simulationController.startSimulation(latitude, longitude)
+        }
+    }
+
+    fun handleActionUpdate(intent: Intent) {
+        val (curLat, curLng) = positionInjector.getCurrentPosition()
+        val latitude = intent.getDoubleExtra(LocationService.EXTRA_LATITUDE, curLat)
+        val longitude = intent.getDoubleExtra(LocationService.EXTRA_LONGITUDE, curLng)
+        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
+            Timber.e("Invalid coordinates in ACTION_UPDATE: lat=$latitude, lng=$longitude")
+            return
+        }
+        val isGcj02 = intent.getBooleanExtra(LocationService.EXTRA_COORD_GCJ02, true)
+        if (isGcj02) {
+            val wgs = MapUtils.gcj02ToWgs84(longitude, latitude)
+            simulationController.updateTargetLocation(wgs[1], wgs[0])
+        } else {
+            simulationController.updateTargetLocation(latitude, longitude)
+        }
+        try {
+            positionInjector.setLocation(LocationManager.NETWORK_PROVIDER, Criteria.ACCURACY_COARSE)
+            positionInjector.setLocation(LocationManager.GPS_PROVIDER, Criteria.ACCURACY_FINE)
+        } catch (e: Exception) { Timber.e(e, "Failed to inject location manually") }
+    }
+}

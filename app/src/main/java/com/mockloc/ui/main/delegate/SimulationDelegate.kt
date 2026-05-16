@@ -13,51 +13,27 @@ import com.mockloc.databinding.FragmentMainBinding
 import com.mockloc.core.common.SimulationState
 import com.mockloc.service.LocationService
 import com.mockloc.ui.main.MainViewModel
-import com.mockloc.util.AnimationHelper
+import com.mockloc.ui.main.MapViewModel
+import com.mockloc.ui.main.SimulationViewModel
+import com.mockloc.ui.main.RouteViewModel
+import com.mockloc.core.animation.AnimationManager
 import com.mockloc.util.UIFeedbackHelper
 import timber.log.Timber
 
-/**
- * 模拟控制委托类
- *
- * 职责：
- * - 处理单点定位的启动/停止模拟
- * - 处理路线模式的播放/暂停/停止
- * - 更新模拟 UI（FAB 图标、脉冲动画、状态徽章）
- * - 权限检查和用户反馈
- * - 模拟控制事件处理（启动/停止/传送/更新位置）
- * - 模拟相关按钮点击事件设置
- *
- * Delegate 间通信规则：
- * - 各 Delegate 之间不直接引用，所有跨 Delegate 的状态共享通过 ViewModel 中转
- * - 例如：SimulationDelegate 需要知道当前是否为路线模式，通过 currentTabMode 字段
- *   由 MainFragment 在 Tab 切换时赋值，而非直接引用 RouteEditDelegate
- *
- * Service 通信双通道设计：
- * - 状态查询（读取）：通过 ServiceConnector → flatMapLatest → StateFlow 响应式订阅
- * - 控制指令（写入）：通过 startService(Intent) 发送 ACTION_START/STOP/UPDATE
- *   原因：Android Service 的控制操作需要通过 Intent 触发前台服务启动，
- *   而 ServiceConnector 的 Binder 通道仅用于状态查询和轻量操作
- */
 class SimulationDelegate(
     private val fragment: Fragment,
     private val viewModel: MainViewModel,
+    private val mapViewModel: MapViewModel,
+    private val simulationViewModel: SimulationViewModel,
+    private val routeViewModel: RouteViewModel,
     private val binding: FragmentMainBinding
 ) {
     
     private var idlePulseAnimator: ObjectAnimator? = null
 
-    /** 更新地图标记回调（由 MainFragment 提供，因为 aMap 在 MainFragment 中） */
     var onUpdateMarker: ((latLng: com.amap.api.maps.model.LatLng, moveCamera: Boolean) -> Unit)? = null
-
-    /** 保存历史记录回调（由 MainFragment 提供，因为需要 lifecycleScope） */
     var onSaveToHistory: ((latitude: Double, longitude: Double) -> Unit)? = null
 
-    /**
-     * 设置模拟控制相关的按钮点击监听器
-     *
-     * 包括：FAB 按钮、路线播放/速度/停止按钮、速度 Chip、循环按钮、移动模式按钮、清除路线按钮
-     */
     fun setupClickListeners() {
         binding.fab.setOnClickListener {
             if (currentTabMode == 0) {
@@ -68,91 +44,73 @@ class SimulationDelegate(
         }
 
         binding.routePlayFabBtn.setOnClickListener {
-            if (viewModel.routeState.value.routePoints.size < 2) {
+            if (routeViewModel.routeState.value.routePoints.size < 2) {
                 UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_need_at_least_2_points))
                 return@setOnClickListener
             }
-            viewModel.toggleRoutePlayback()
+            routeViewModel.toggleRoutePlayback(
+                isSimulating = simulationViewModel.simulationState.value.isSimulating,
+                startRouteSimulation = { lat, lng -> simulationViewModel.startRouteSimulation(lat, lng) }
+            )
         }
 
         binding.routeSpeedFabBtn.setOnClickListener {
-            val currentSpeed = viewModel.routeState.value.playbackState.speedMultiplier
+            val currentSpeed = routeViewModel.routeState.value.playbackState.speedMultiplier
             val nextSpeed = when (currentSpeed) {
                 1f -> 2f
                 2f -> 4f
                 4f -> 0.5f
                 else -> 1f
             }
-            viewModel.setRouteSpeedMultiplier(nextSpeed)
+            routeViewModel.setRouteSpeedMultiplier(nextSpeed)
             UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_speed_changed, nextSpeed))
         }
 
         binding.routeStopFabBtn.setOnClickListener {
-            viewModel.stopRoutePlayback()
+            routeViewModel.stopRoutePlayback()
         }
 
         binding.speed05x.setOnClickListener {
-            viewModel.setRouteSpeedMultiplier(0.5f)
+            routeViewModel.setRouteSpeedMultiplier(0.5f)
             updateSpeedChipSelection(binding.speed05x)
         }
         binding.speed1x.setOnClickListener {
-            viewModel.setRouteSpeedMultiplier(1f)
+            routeViewModel.setRouteSpeedMultiplier(1f)
             updateSpeedChipSelection(binding.speed1x)
         }
         binding.speed2x.setOnClickListener {
-            viewModel.setRouteSpeedMultiplier(2f)
+            routeViewModel.setRouteSpeedMultiplier(2f)
             updateSpeedChipSelection(binding.speed2x)
         }
         binding.speed4x.setOnClickListener {
-            viewModel.setRouteSpeedMultiplier(4f)
+            routeViewModel.setRouteSpeedMultiplier(4f)
             updateSpeedChipSelection(binding.speed4x)
         }
 
         binding.routeLoopBtn.setOnClickListener {
-            val isLooping = !viewModel.routeState.value.playbackState.isLooping
-            viewModel.setRouteLooping(isLooping)
+            val isLooping = !routeViewModel.routeState.value.playbackState.isLooping
+            routeViewModel.setRouteLooping(isLooping)
         }
 
         binding.routeMovementModeBtn.setOnClickListener {
-            viewModel.toggleMovementMode()
+            routeViewModel.toggleMovementMode()
         }
 
         binding.routeClearBtn.setOnClickListener {
-            viewModel.clearRoute()
+            routeViewModel.clearRoute()
         }
     }
 
-    /**
-     * 启动位置模拟
-     *
-     * 通过 Intent 与 [LocationService] 通信，坐标为 GCJ-02，
-     * Service 内部自动转换为 WGS-84 后注入 Mock Location。
-     * 同时通过回调保存位置到历史记录，并更新地图标记。
-     *
-     * @param latitude 纬度（GCJ-02）
-     * @param longitude 经度（GCJ-02）
-     * @param altitude 海拔
-     */
     fun startSimulation(latitude: Double, longitude: Double, altitude: Float) {
         try {
-            Timber.d("🚀 startSimulation called: lat=$latitude, lng=$longitude, alt=$altitude")
+            Timber.d("startSimulation called: lat=$latitude, lng=$longitude, alt=$altitude")
             onSaveToHistory?.invoke(latitude, longitude)
 
             Timber.d("Starting simulation: lat=$latitude, lng=$longitude (GCJ-02)")
 
-            val intent = android.content.Intent(fragment.requireContext(), LocationService::class.java).apply {
-                action = LocationService.ACTION_START
-                putExtra(LocationService.EXTRA_LATITUDE, latitude)
-                putExtra(LocationService.EXTRA_LONGITUDE, longitude)
-                putExtra(LocationService.EXTRA_ALTITUDE, altitude.toDouble())
-                putExtra(LocationService.EXTRA_COORD_GCJ02, true)
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                fragment.requireContext().startForegroundService(intent)
-            } else {
-                fragment.requireContext().startService(intent)
-            }
+            com.mockloc.service.ServiceCommandHelper.sendStart(
+                fragment.requireContext(), latitude, longitude, altitude.toDouble(), isGcj02 = true
+            )
 
             onUpdateMarker?.invoke(com.amap.api.maps.model.LatLng(latitude, longitude), true)
 
@@ -167,15 +125,9 @@ class SimulationDelegate(
         }
     }
 
-    /**
-     * 停止位置模拟，向 [LocationService] 发送停止指令
-     */
     fun stopSimulation() {
         try {
-            val intent = android.content.Intent(fragment.requireContext(), LocationService::class.java).apply {
-                action = LocationService.ACTION_STOP
-            }
-            fragment.requireContext().startService(intent)
+            com.mockloc.service.ServiceCommandHelper.sendStop(fragment.requireContext())
             UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_simulation_stopped))
         } catch (e: Exception) {
             Timber.e(e, "停止模拟失败")
@@ -183,26 +135,11 @@ class SimulationDelegate(
         }
     }
 
-    /**
-     * 传送位置（单点模式）
-     *
-     * 坐标来自地图点击（GCJ-02），传给 [LocationService] 时标记为 GCJ-02，
-     * Service 内部自动转换为 WGS-84 后注入 Mock Location。
-     *
-     * @param latitude 纬度（GCJ-02）
-     * @param longitude 经度（GCJ-02）
-     * @param altitude 海拔
-     */
     fun teleportToPosition(latitude: Double, longitude: Double, altitude: Float) {
         try {
-            val intent = android.content.Intent(fragment.requireContext(), LocationService::class.java).apply {
-                action = LocationService.ACTION_UPDATE
-                putExtra(LocationService.EXTRA_LATITUDE, latitude)
-                putExtra(LocationService.EXTRA_LONGITUDE, longitude)
-                putExtra(LocationService.EXTRA_ALTITUDE, altitude.toDouble())
-                putExtra(LocationService.EXTRA_COORD_GCJ02, true)
-            }
-            fragment.requireContext().startService(intent)
+            com.mockloc.service.ServiceCommandHelper.sendUpdate(
+                fragment.requireContext(), latitude, longitude, altitude.toDouble(), isGcj02 = true
+            )
             onUpdateMarker?.invoke(com.amap.api.maps.model.LatLng(latitude, longitude), true)
             UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_teleport_success))
         } catch (e: Exception) {
@@ -211,26 +148,11 @@ class SimulationDelegate(
         }
     }
 
-    /**
-     * 更新模拟位置（摇杆/路线模式）
-     *
-     * 坐标来自 LocationService 内部（已是 WGS-84），不需要再转换，
-     * 传给 [LocationService] 时标记 EXTRA_COORD_GCJ02=false。
-     *
-     * @param latitude 纬度
-     * @param longitude 经度
-     * @param altitude 海拔
-     */
     fun updatePosition(latitude: Double, longitude: Double, altitude: Float) {
         try {
-            val intent = android.content.Intent(fragment.requireContext(), LocationService::class.java).apply {
-                action = LocationService.ACTION_UPDATE
-                putExtra(LocationService.EXTRA_LATITUDE, latitude)
-                putExtra(LocationService.EXTRA_LONGITUDE, longitude)
-                putExtra(LocationService.EXTRA_ALTITUDE, altitude.toDouble())
-                putExtra(LocationService.EXTRA_COORD_GCJ02, false)
-            }
-            fragment.requireContext().startService(intent)
+            com.mockloc.service.ServiceCommandHelper.sendUpdate(
+                fragment.requireContext(), latitude, longitude, altitude.toDouble(), isGcj02 = false
+            )
             onUpdateMarker?.invoke(com.amap.api.maps.model.LatLng(latitude, longitude), true)
         } catch (e: Exception) {
             Timber.e(e, "更新位置失败")
@@ -238,37 +160,35 @@ class SimulationDelegate(
         }
     }
 
-    /**
-     * 处理模拟控制事件，由 [MainViewModel.simulationControlEvents] 触发
-     *
-     * 事件类型：
-     * - START_SIMULATION → [startSimulation]：启动位置模拟
-     * - STOP_SIMULATION → [stopSimulation]：停止位置模拟
-     * - UPDATE_POSITION → [teleportToPosition] + 保存历史记录：模拟中手动传送
-     */
-    fun handleSimulationControlEvent(event: MainViewModel.SimulationControlEvent) {
+    fun handleSimulationControlEvent(event: SimulationViewModel.SimulationControlEvent) {
         Timber.d("handleSimulationControlEvent: eventType=${event.eventType}")
         when (event.eventType) {
-            MainViewModel.SimulationControlEvent.EventType.START_SIMULATION -> {
-                startSimulation(event.latitude!!, event.longitude!!, event.altitude)
+            SimulationViewModel.SimulationControlEvent.EventType.START_SIMULATION -> {
+                val lat = event.latitude
+                val lng = event.longitude
+                if (lat == null || lng == null) {
+                    Timber.w("START_SIMULATION event missing coordinates: lat=$lat, lng=$lng")
+                    return
+                }
+                startSimulation(lat, lng, event.altitude)
             }
-            MainViewModel.SimulationControlEvent.EventType.STOP_SIMULATION -> {
+            SimulationViewModel.SimulationControlEvent.EventType.STOP_SIMULATION -> {
                 stopSimulation()
             }
-            MainViewModel.SimulationControlEvent.EventType.UPDATE_POSITION -> {
-                teleportToPosition(event.latitude!!, event.longitude!!, event.altitude)
-                onSaveToHistory?.invoke(event.latitude, event.longitude)
+            SimulationViewModel.SimulationControlEvent.EventType.UPDATE_POSITION -> {
+                val lat = event.latitude
+                val lng = event.longitude
+                if (lat == null || lng == null) {
+                    Timber.w("UPDATE_POSITION event missing coordinates: lat=$lat, lng=$lng")
+                    return
+                }
+                teleportToPosition(lat, lng, event.altitude)
+                onSaveToHistory?.invoke(lat, lng)
             }
         }
     }
     
-    /**
-     * 更新模拟 UI
-     * @param state 模拟状态
-     * @param currentTabMode 当前 Tab 模式（0=单点模式，1=路线模式）
-     */
     fun updateSimulationUI(state: SimulationState, currentTabMode: Int) {
-        // 单点/路线模式统一风格：模拟中 → ic_fly，未模拟 → ic_position + 脉冲动画
         if (state.isSimulating) {
             binding.fab.setImageResource(R.drawable.ic_fly)
             binding.fab.imageTintList = null
@@ -279,78 +199,65 @@ class SimulationDelegate(
             binding.fab.setImageResource(R.drawable.ic_position)
             binding.fab.imageTintList = null
             if (idlePulseAnimator == null) {
-                idlePulseAnimator = AnimationHelper.pulseInfinite(binding.fab, 2000)
+                idlePulseAnimator = AnimationManager.pulseInfinite(binding.fab, 2000)
             }
             binding.statusText.text = "未模拟"
         }
     }
     
-    /**
-     * 清理动画资源
-     */
     fun cleanup() {
         idlePulseAnimator?.cancel()
         idlePulseAnimator = null
     }
     
-    /**
-     * 切换模拟状态（单点模式）
-     */
     fun toggleSimulation() {
         if (ContextCompat.checkSelfPermission(fragment.requireContext(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             onPermissionCheckNeeded?.invoke()
             return
         }
         
-        val mapState = viewModel.mapState.value
-        val simState = viewModel.simulationState.value
+        val mapState = mapViewModel.mapState.value
+        val simState = simulationViewModel.simulationState.value
         
         if (!simState.isSimulating && mapState.markedPosition == null) {
             UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_please_select_location))
             return
         }
 
-        viewModel.confirmSimulation()
+        when (val result = simulationViewModel.confirmSimulation(mapState, mapViewModel.prefsAltitude)) {
+            is SimulationViewModel.ConfirmResult.TeleportUpdate -> {
+                mapViewModel.clearPositionPending()
+            }
+            is SimulationViewModel.ConfirmResult.StartSimulation -> {
+                mapViewModel.clearPositionPending()
+            }
+            is SimulationViewModel.ConfirmResult.StopSimulation -> {
+            }
+            is SimulationViewModel.ConfirmResult.Failed -> {
+            }
+        }
     }
     
-    /**
-     * 从 FAB 按钮触发路线播放/暂停
-     */
     fun toggleRoutePlaybackFromFab() {
-        val routeState = viewModel.routeState.value
+        val routeState = routeViewModel.routeState.value
         
         if (routeState.routePoints.size < 2) {
             UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_need_at_least_2_points))
             return
         }
         
-        viewModel.toggleRoutePlayback()
+        routeViewModel.toggleRoutePlayback(
+            isSimulating = simulationViewModel.simulationState.value.isSimulating,
+            startRouteSimulation = { lat, lng -> simulationViewModel.startRouteSimulation(lat, lng) }
+        )
     }
     
-    /**
-     * 更新速度 Chip 的选择状态
-     */
     fun updateSpeedChipSelection(selected: Chip) {
         listOf(binding.speed05x, binding.speed1x, binding.speed2x, binding.speed4x).forEach {
             it.isChecked = (it == selected)
         }
     }
     
-    /**
-     * 权限检查回调（由 MainFragment 提供）
-     *
-     * 设计原因：Fragment 的 requestPermissions / registerForActivityResult 等
-     * 权限请求 API 必须在 Fragment 生命周期内调用，Delegate 无法独立发起权限请求。
-     * 因此通过回调将权限检查委托给 MainFragment 执行。
-     */
     var onPermissionCheckNeeded: (() -> Unit)? = null
-    
-    /**
-     * 当前 Tab 模式（0=单点模式，1=路线模式）
-     *
-     * 由 MainFragment 在 Tab 切换时赋值，用于决定 FAB 按钮的行为：
-     * - 单点模式下点击 FAB 触发 toggleSimulation()
-     * - 路线模式下点击 FAB 触发 toggleRoutePlaybackFromFab()
-     */
     var currentTabMode: Int = 0
 }

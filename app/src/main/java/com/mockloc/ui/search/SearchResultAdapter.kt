@@ -8,9 +8,9 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.mockloc.R
-import com.mockloc.repository.PoiSearchHelper.PlaceItem
+import com.mockloc.data.search.PoiSearchHelper.PlaceItem
 import com.mockloc.databinding.ItemSearchResultBinding
-import com.mockloc.util.AnimationConfig
+import com.mockloc.core.animation.AnimationManager
 
 /**
  * 搜索结果适配器（带动画）
@@ -78,7 +78,7 @@ class SearchResultAdapter(
          */
         private fun setAnimation(view: View, position: Int) {
             // 如果应该跳过动画，直接显示
-            if (AnimationConfig.shouldSkipAnimation()) {
+            if (AnimationManager.shouldSkipAnimation()) {
                 view.apply {
                     alpha = 1f
                     translationY = 0f
@@ -99,8 +99,8 @@ class SearchResultAdapter(
                 view.animate()
                     .alpha(1f)
                     .translationY(0f)
-                    .setDuration(AnimationConfig.getFadeInDuration())
-                    .setStartDelay(position * AnimationConfig.getListItemStaggerDelay())  // 级联延迟
+                    .setDuration(AnimationManager.getFadeInDuration())
+                    .setStartDelay(position * AnimationManager.getListItemStaggerDelay())  // 级联延迟
                     .setInterpolator(AccelerateDecelerateInterpolator())
                     .withEndAction {
                         // 动画结束后重置变换

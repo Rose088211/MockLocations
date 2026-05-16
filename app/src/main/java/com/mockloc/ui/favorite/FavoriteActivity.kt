@@ -20,9 +20,8 @@ class FavoriteActivity : AppCompatActivity() {
     private lateinit var adapter: FavoriteAdapter
 
     // ✅ Phase 1: Repository 替代直接 DAO 访问
-    private val favoriteRepository by lazy {
-        val db = com.mockloc.VirtualLocationApp.getDatabase()
-        FavoriteRepository(db.favoriteLocationDao())
+    private val favoriteRepository: FavoriteRepository by lazy {
+        org.koin.java.KoinJavaComponent.get(FavoriteRepository::class.java)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,8 +68,8 @@ class FavoriteActivity : AppCompatActivity() {
             
             // 添加淡入淡出动画
             itemAnimator = androidx.recyclerview.widget.DefaultItemAnimator().apply {
-                addDuration = com.mockloc.util.AnimationConfig.getFadeInDuration()
-                removeDuration = com.mockloc.util.AnimationConfig.getFadeOutDuration()
+                addDuration = com.mockloc.core.animation.AnimationManager.getFadeInDuration()
+                removeDuration = com.mockloc.core.animation.AnimationManager.getFadeOutDuration()
             }
             
             // 添加分隔线（可选，因为已经有 CardView 间距）

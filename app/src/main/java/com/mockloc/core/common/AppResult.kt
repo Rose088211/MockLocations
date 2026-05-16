@@ -27,6 +27,22 @@ sealed class AppResult<out T> {
         is Error -> exception
         is Success -> null
     }
+
+    fun errorMessage(): String? = when (this) {
+        is Error -> message ?: exception.message
+        is Success -> null
+    }
+
+    companion object {
+        fun <T> success(data: T): AppResult<T> = Success(data)
+        fun error(exception: Exception, message: String? = null): AppResult<Nothing> = Error(exception, message)
+
+        inline fun <T> runCatching(block: () -> T): AppResult<T> = try {
+            Success(block())
+        } catch (e: Exception) {
+            Error(e)
+        }
+    }
 }
 
 /**

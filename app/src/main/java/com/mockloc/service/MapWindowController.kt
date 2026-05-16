@@ -1,134 +1,149 @@
 package com.mockloc.service
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.ImageButton
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import android.view.WindowManager
 import androidx.core.content.ContextCompat
-import com.amap.api.location.AMapLocationClient
-import com.amap.api.location.AMapLocationClientOption
 import com.amap.api.maps.AMap
-import com.amap.api.maps.MapView
 import com.amap.api.maps.model.LatLng
-import com.amap.api.maps.model.Marker
-import com.amap.api.maps.model.MyLocationStyle
 import com.mockloc.R
 import com.mockloc.core.utils.MapDelegate
+import com.mockloc.core.animation.AnimationManager
 import com.mockloc.data.repository.SearchRepository
-import com.mockloc.util.AnimationHelper
-import com.mockloc.util.MapUtils
 import com.mockloc.util.PrefsConfig
-import com.mockloc.util.UIFeedbackHelper
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-/**
- * 地图窗口控制器
- *
- * 负责管理悬浮窗中的地图选点界面
- * 包括：搜索框、地图视图、POI搜索结果、定位按钮
- *
- * 设计：不持有 LocationService 引用，通过回调与外部交互
- * - getCurrentLocationGcj02: 获取当前位置（GCJ-02），用于“回到当前位置”
- * - onStopSimulation: 停止模拟定位
- * - searchRepository: POI 搜索，替代直接创建 PoiSearchHelper
- */
 class MapWindowController(
-    private val context: Context,
-    private val searchRepository: SearchRepository,
-    private val windowManager: android.view.WindowManager,
-    private val windowParams: android.view.WindowManager.LayoutParams,
-    private val onSwitchToJoystick: () -> Unit,
-    private val onSwitchToHistory: () -> Unit,
-    private val onLocationSelected: (lat: Double, lng: Double) -> Unit,
-    private val getCurrentLocationGcj02: () -> Pair<Double, Double>,
-    private val isSimulating: () -> Boolean,
-    private val onStopSimulation: () -> Unit,
-    private val serviceContext: Context,
-    private val getSharedMapState: () -> com.mockloc.service.LocationService.SharedMapState,
-    private val serviceScope: kotlinx.coroutines.CoroutineScope  // ✅ 修复：传入 serviceScope
+    private val params: MapWindowControllerParams,
+    private val callbacks: MapWindowCallbacks
 ) : WindowController {
+
+    private val context: Context get() = params.context
+    private val searchRepository: SearchRepository get() = params.searchRepository
+    private val windowManager: WindowManager get() = params.windowManager
+    private val windowParams: WindowManager.LayoutParams get() = params.windowParams
+    private val serviceContext: Context get() = params.serviceContext
+    private val serviceScope: CoroutineScope get() = params.serviceScope
 
     override var rootView: View? = null
         private set
-    
+
     override var isInitialized: Boolean = false
         private set
-    
+
     override var isVisible: Boolean = false
         private set
+    override val windowType: WindowType = WindowType.MAP
 
-    // 内部视图引用
-    private var mapView: MapView? = null
     private var aMap: AMap? = null
     private var mapDelegate: MapDelegate? = null
-    private var searchEditText: EditText? = null
-    private var locationClient: AMapLocationClient? = null
-    private var btnClose: ImageButton? = null
-    private var btnGo: ImageButton? = null
-    private var searchScroll: ScrollView? = null
-    private var searchList: LinearLayout? = null
-    
-    // 状态管理
-    private var markedLatLng: LatLng? = null
-    private var isPositionConfirmed = false
+    private val locationHelper = FloatingLocationHelper(serviceContext)
+    private lateinit var searchDelegate: FloatingSearchDelegate
     private var btnGoPulseAnimator: android.animation.ValueAnimator? = null
-    
-    /** ✅ 修复：不再创建独立 scope，使用传入的 serviceScope */
-    // private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())  // ❌ 已移除
-    
-    // ✅ 缓存 themedContext，避免重复创建
-    private lateinit var themedContext: Context
 
-    // 主题色
-    private var primaryColor: Int = 0
-    private var textPrimary: Int = 0
-    private var textSecondary: Int = 0
-    private var textHint: Int = 0
-    private var surface: Int = 0
-    private var surfaceVariant: Int = 0
-    private var divider: Int = 0
-    
-    // 暗黑模式
+    private lateinit var themedContext: Context
     private var isNightMode: Boolean = false
+
+    private lateinit var uiInitializer: MapUiInitializer
+    private lateinit var interactionHandler: MapInteractionHandler
 
     override fun initialize() {
         if (isInitialized) return
-        
+
         try {
             Timber.d("开始初始化 MapWindowController")
-            
+
             isNightMode = (context.resources.configuration.uiMode
                     and android.content.res.Configuration.UI_MODE_NIGHT_MASK
                     ) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            
-            // ✅ 初始化 themedContext（只创建一次）
+
             themedContext = com.mockloc.util.ThemeUtils.createThemedContext(context).first
-            
-            Timber.d("初始化颜色")
-            initColors()
-            
-            Timber.d("创建地图布局")
-            createMapLayout()
-            
+
+            val colors = initColors()
+
+            searchDelegate = FloatingSearchDelegate(
+                context = context,
+                searchRepository = searchRepository,
+                textPrimary = colors.textPrimary,
+                getSearchCenter = { aMap?.cameraPosition?.target?.let { it.latitude to it.longitude } },
+                onResultSelected = { lat, lng ->
+                    val pos = LatLng(lat, lng)
+                    mapDelegate?.animateCamera(pos, 16f)
+                    interactionHandler.markMapPoint(pos)
+                    searchDelegate.clearSearch()
+                }
+            )
+
+            uiInitializer = MapUiInitializer(
+                context = context,
+                themedContext = themedContext,
+                uiColors = colors,
+                searchDelegate = searchDelegate
+            )
+
+            uiInitializer.createLayout(
+                windowManager = windowManager,
+                windowParams = windowParams,
+                onSearchFocusEnabled = { wm, wp -> this@MapWindowController.enableSearchFocus(wm, wp) },
+                onSearchFocusDisabled = { wm, wp -> this@MapWindowController.disableSearchFocus(wm, wp) },
+                onSearchPoi = { searchDelegate.searchPoi(it) },
+                onCloseClick = {
+                    btnGoPulseAnimator?.cancel()
+                    interactionHandler.isPositionConfirmed = false
+                    this@MapWindowController.disableSearchFocus(windowManager, windowParams)
+                    searchDelegate.clearSearch()
+                    callbacks.onSwitchToJoystick()
+                },
+                onBtnGoClick = { interactionHandler.handleBtnGoClick() },
+                onBtnBackClick = { interactionHandler.resetMapCamera() }
+            )
+
+            val mv = uiInitializer.mapView
+            aMap = mv?.map
+            val am = aMap
+            if (am != null) {
+                mapDelegate = MapDelegate(am)
+
+                interactionHandler = MapInteractionHandler(
+                    context = context,
+                    mapDelegate = mapDelegate!!,
+                    callbacks = callbacks,
+                    getBtnGo = { uiInitializer.btnGo },
+                    setBtnGoPulseAnimator = { btnGoPulseAnimator = it },
+                    getBtnGoPulseAnimator = { btnGoPulseAnimator }
+                )
+
+                uiInitializer.setupMap(
+                    aMap = am,
+                    mapDelegate = mapDelegate!!,
+                    isNightMode = isNightMode,
+                    locationHelper = locationHelper,
+                    onMarkMapPoint = { interactionHandler.markMapPoint(it) },
+                    onMarkerDragEnd = {
+                        val marker = am.mapScreenMarkers.firstOrNull()
+                        if (marker != null) {
+                            interactionHandler.markedLatLng = marker.position
+                            if (!interactionHandler.isPositionConfirmed) {
+                                btnGoPulseAnimator?.cancel()
+                                interactionHandler.isPositionConfirmed = true
+                                uiInitializer.btnGo?.setImageResource(R.drawable.ic_fly)
+                                uiInitializer.btnGo?.let { btnGoPulseAnimator = AnimationManager.pulseInfinite(it, 1200) }
+                            }
+                        }
+                    },
+                    onRestoreMapState = { interactionHandler.restoreMapState() }
+                )
+            }
+
+            rootView = uiInitializer.containerView
+
+            isPositionConfirmed = false
+            uiInitializer.btnGo?.let { btnGoPulseAnimator = AnimationManager.pulseInfinite(it, 2000) }
+
             isInitialized = true
-            
-            // ✅ 初始化完成后立即校准地图类型，确保首次显示即正确
             updateMapTypeForNightMode()
-            
+
             Timber.d("MapWindowController initialized with isNightMode=$isNightMode")
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize MapWindowController")
@@ -136,434 +151,58 @@ class MapWindowController(
         }
     }
 
+    private var isPositionConfirmed = false
+
     override fun show() {
         Timber.d("MapWindowController.show() called: isInitialized=$isInitialized, isNightMode=$isNightMode")
-        
+
         if (!isInitialized) {
             Timber.d("Initializing MapWindowController for the first time")
             initialize()
         } else {
-            // ✅ 即使主题未变，也再次确认地图类型（防止 SDK 内部状态异常）
             updateMapTypeForNightMode()
         }
-        
+
         isVisible = true
-        mapView?.onResume()
-        
-        // 重启定位（因为 hide() 时停止了）
-        locationClient?.startLocation()
-        
-        // ✅ 每次显示时都恢复最新状态（可能来自主界面的修改）
-        restoreMapState()
-        
+        uiInitializer.mapView?.onResume()
+        locationHelper.startLocation()
+        interactionHandler.restoreMapState()
         Timber.d("Map window shown")
     }
 
     override fun hide() {
         isVisible = false
-        mapView?.onPause()
-        searchEditText?.clearFocus()
-        
-        // 停止定位
-        locationClient?.stopLocation()
-        
+        uiInitializer.mapView?.onPause()
+        uiInitializer.searchEditText?.clearFocus()
+        locationHelper.stopLocation()
         Timber.d("Map window hidden")
     }
 
     override fun destroy() {
-        // ✅ 修复：不再取消独立 scope，由 serviceScope 统一管理
-        // scope.cancel()  // ❌ 已移除
         btnGoPulseAnimator?.cancel()
-        
-        locationClient?.stopLocation()
-        locationClient?.onDestroy()
-        locationClient = null
-        
+        locationHelper.stopLocation()
+        locationHelper.destroy()
         mapDelegate?.cleanup()
         mapDelegate = null
-        mapView?.onDestroy()
-        mapView = null
+        uiInitializer.mapView?.onDestroy()
         aMap = null
-        
-        searchEditText = null
-        btnClose = null
-        btnGo = null
-        searchScroll = null
-        searchList = null
         rootView = null
-        
         isInitialized = false
         isVisible = false
     }
 
-    /**
-     * 初始化颜色（从主题读取）
-     */
-    private fun initColors() {
-        // ✅ 复用类级别的 themedContext
-        primaryColor = ContextCompat.getColor(themedContext, R.color.primary)
-        textPrimary = ContextCompat.getColor(themedContext, R.color.text_primary)
-        textSecondary = ContextCompat.getColor(themedContext, R.color.text_secondary)
-        textHint = ContextCompat.getColor(themedContext, R.color.text_hint)
-        surface = ContextCompat.getColor(themedContext, R.color.surface)
-        surfaceVariant = ContextCompat.getColor(themedContext, R.color.surface_variant)
-        divider = ContextCompat.getColor(themedContext, R.color.divider)
+    private fun initColors(): MapUiColors {
+        return MapUiColors(
+            primaryColor = ContextCompat.getColor(themedContext, R.color.primary),
+            textPrimary = ContextCompat.getColor(themedContext, R.color.text_primary),
+            textSecondary = ContextCompat.getColor(themedContext, R.color.text_secondary),
+            textHint = ContextCompat.getColor(themedContext, R.color.text_hint),
+            surface = ContextCompat.getColor(themedContext, R.color.surface),
+            surfaceVariant = ContextCompat.getColor(themedContext, R.color.surface_variant),
+            divider = ContextCompat.getColor(themedContext, R.color.divider)
+        )
     }
 
-    /**
-     * 将当前主题颜色应用到所有视图
-     */
-    private fun applyColorsToViews() {
-        try {
-            val rootView = rootView ?: return
-            val density = context.resources.displayMetrics.density
-            
-            // 更新容器背景
-            if (rootView is LinearLayout) {
-                val bg = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    setColor(surface)
-                    cornerRadius = 10f * density
-                    setStroke((3 * density).toInt(), divider)
-                }
-                rootView.background = bg
-            }
-            
-            // 更新搜索框
-            searchEditText?.apply {
-                setTextColor(textPrimary)
-                setHintTextColor(textHint)
-            }
-            
-            // 更新关闭按钮
-            btnClose?.setColorFilter(textSecondary)
-            
-            // 更新确定选点按钮
-            btnGo?.apply {
-                val bg = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(primaryColor)
-                }
-                background = bg
-                setColorFilter(ContextCompat.getColor(context, R.color.on_primary))
-            }
-            
-            Timber.d("Colors applied to views: primary=#${Integer.toHexString(primaryColor)}, surface=#${Integer.toHexString(surface)}")
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to apply colors to views")
-        }
-    }
-
-    /**
-     * 创建地图布局
-     */
-    @SuppressLint("ClickableViewAccessibility")
-    private fun createMapLayout() {
-        val density = context.resources.displayMetrics.density
-        val dp = { v: Int -> (v * density).toInt() }
-
-        // 主容器（使用 DragLinearLayout 支持拖动）
-        val container = DragLinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            
-            val bg = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                setColor(surface)
-                cornerRadius = 10f * density
-                setStroke(dp(3), divider)
-            }
-            background = bg
-            setPadding(dp(3), dp(3), dp(3), dp(3))
-            minimumWidth = dp(320)
-        }
-
-        // 顶部工具栏：搜索输入框 + 关闭按钮
-        val topBar = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, dp(40)
-            )
-        }
-
-        // 搜索输入框
-        searchEditText = EditText(themedContext).apply {
-            hint = "搜索地点"
-            textSize = 14f
-            setTextColor(textPrimary)
-            setHintTextColor(textHint)
-            setSingleLine(true)
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-            inputType = android.text.InputType.TYPE_CLASS_TEXT
-            setPadding(dp(8), 0, dp(8), 0)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                setColor(surfaceVariant)
-                cornerRadius = 8f * density
-                setStroke(dp(1), divider)
-            }
-            layoutParams = LinearLayout.LayoutParams(0, dp(32)).apply {
-                weight = 1f
-                leftMargin = dp(4)
-            }
-            val searchIcon = ContextCompat.getDrawable(context, R.drawable.ic_search)
-            searchIcon?.setBounds(0, 0, dp(16), dp(16))
-            setCompoundDrawables(searchIcon, null, null, null)
-        }.also { topBar.addView(it) }
-
-        // 关闭按钮
-        btnClose = ImageButton(context).apply {
-            setImageResource(R.drawable.ic_close)
-            background = null
-            setColorFilter(textSecondary)
-            contentDescription = "关闭"
-            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
-        }.also { topBar.addView(it) }
-
-        container.addView(topBar)
-
-        // 地图区域
-        val mapFrame = FrameLayout(context).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, dp(450)
-            ).apply {
-                topMargin = dp(8)  // 紧贴搜索结果列表下方
-            }
-        }
-
-        // 高德 MapView
-        mapView = MapView(themedContext).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        }.also { mapFrame.addView(it) }
-
-        // 回到当前位置按钮
-        val btnBack = ImageButton(context).apply {
-            setImageResource(R.drawable.ic_home_position)
-            background = null
-            setColorFilter(primaryColor)
-            contentDescription = "回到当前位置"
-        }.also {
-            it.layoutParams = FrameLayout.LayoutParams(dp(32), dp(32)).apply {
-                topMargin = dp(240)
-                leftMargin = dp(260)
-            }
-            mapFrame.addView(it)
-        }
-
-        // 确定选点按钮
-        btnGo = ImageButton(context).apply {
-            setImageResource(R.drawable.ic_position)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(primaryColor)
-            }
-            setColorFilter(ContextCompat.getColor(context, R.color.on_primary))
-            contentDescription = "确定选点"
-            elevation = dp(8).toFloat()
-        }.also {
-            it.layoutParams = FrameLayout.LayoutParams(dp(48), dp(48)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-                bottomMargin = dp(40)
-            }
-            mapFrame.addView(it)
-            
-            // 启动脉冲动画
-            isPositionConfirmed = false
-            btnGoPulseAnimator = AnimationHelper.pulseInfinite(it, 2000)
-        }
-
-        // POI搜索结果列表（作为覆盖层显示在地图上）
-        searchScroll = ScrollView(context).apply {
-            visibility = View.GONE
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                dp(200)
-            ).apply {
-                gravity = Gravity.TOP
-                topMargin = dp(0)  // 紧贴 mapFrame 顶部（即搜索框下方）
-            }
-            // 使用圆角背景，只底部有圆角
-            val bg = android.graphics.drawable.GradientDrawable().apply {
-                setColor(surface)
-                cornerRadii = floatArrayOf(
-                    0f, 0f,  // 左上、右上无圆角
-                    0f, 0f,  // 右上、右下无圆角
-                    dp(8).toFloat(), dp(8).toFloat(),  // 左下、右下有圆角
-                    dp(8).toFloat(), dp(8).toFloat()   // 左下、右下有圆角
-                )
-            }
-            background = bg
-            elevation = dp(8).toFloat()  // 提高层级，确保在地图上方
-        }
-
-        searchList = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
-            )
-        }.also { searchScroll?.addView(it) }
-
-        // 将搜索结果列表添加到 mapFrame 中作为覆盖层
-        mapFrame.addView(searchScroll)
-        container.addView(mapFrame)
-
-        // 排除地图区域的拖动
-        container.dragExcludeView = mapFrame
-
-        // 初始化地图
-        setupMap()
-        
-        // ✅ 恢复模拟状态（在地图加载完成后调用）
-
-        // ===== 搜索框事件 =====
-        searchEditText?.setOnTouchListener { v, event ->
-            if (event.action == MotionEvent.ACTION_DOWN) {
-                enableSearchFocus(windowManager, windowParams)
-                v.post {
-                    v.requestFocus()
-                    val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                    imm?.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT)
-                    
-                    // 光标移到末尾
-                    val textLength = (v as? EditText)?.text?.length ?: 0
-                    if (textLength > 0) {
-                        (v as? EditText)?.setSelection(textLength)
-                    }
-                }
-            }
-            false
-        }
-
-        searchEditText?.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus) {
-                enableSearchFocus(windowManager, windowParams)
-            } else {
-                disableSearchFocus(windowManager, windowParams)
-            }
-        }
-
-        searchEditText?.setOnEditorActionListener(android.widget.TextView.OnEditorActionListener { _, actionId, _ ->
-            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
-                val query = searchEditText?.text?.toString()?.trim()
-                if (!query.isNullOrEmpty()) {
-                    searchPoi(query)
-                }
-                // 隐藏键盘
-                val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                imm?.hideSoftInputFromWindow(searchEditText?.windowToken, 0)
-                searchEditText?.clearFocus()
-            }
-            true
-        })
-
-        // ===== 按钮事件 =====
-        btnClose?.setOnClickListener {
-            btnGoPulseAnimator?.cancel()
-            isPositionConfirmed = false
-            
-            disableSearchFocus(windowManager, windowParams)
-            searchScroll?.visibility = View.GONE
-            searchEditText?.setText("")
-            searchEditText?.clearFocus()
-            
-            onSwitchToJoystick()
-        }
-
-        btnBack.setOnClickListener {
-            resetMapCamera()
-        }
-
-        btnGo?.setOnClickListener {
-            handleBtnGoClick()
-        }
-
-        rootView = container
-    }
-
-    /**
-     * 初始化地图
-     */
-    private fun setupMap() {
-        mapView?.onCreate(null)
-        aMap = mapView?.map
-        
-        val am = aMap ?: return
-        mapDelegate = MapDelegate(am)
-        
-        initLocationClient()
-        
-        am.apply {
-            val prefs = context.getSharedPreferences(PrefsConfig.SETTINGS, Context.MODE_PRIVATE)
-            val nightType = prefs.getInt("map_type_night", AMap.MAP_TYPE_NIGHT)
-            val dayType = prefs.getInt("map_type_day", AMap.MAP_TYPE_NORMAL)
-            mapDelegate!!.setNightMode(isNightMode, nightType, dayType)
-            
-            uiSettings.isMyLocationButtonEnabled = false
-            myLocationStyle = MyLocationStyle().apply {
-                myLocationType(MyLocationStyle.LOCATION_TYPE_LOCATION_ROTATE_NO_CENTER)
-                showMyLocation(true)
-                strokeColor(ContextCompat.getColor(context, R.color.primary))
-                radiusFillColor(ContextCompat.getColor(context, R.color.location_accuracy_fill))
-                strokeWidth(2f)
-            }
-            isMyLocationEnabled = true
-            
-            mapDelegate!!.setupDefaultSettings(
-                showLocationButton = false,
-                zoomControlsEnabled = false,
-                compassEnabled = false
-            )
-            
-            setOnMapClickListener { latLng ->
-                searchScroll?.visibility = View.GONE
-                markMapPoint(latLng)
-            }
-            setOnMapLongClickListener { latLng ->
-                searchScroll?.visibility = View.GONE
-                markMapPoint(latLng)
-            }
-            
-            setOnMarkerDragListener(object : AMap.OnMarkerDragListener {
-                override fun onMarkerDragStart(marker: Marker) {}
-                override fun onMarkerDrag(marker: Marker) {
-                    markedLatLng = marker.position
-                }
-                override fun onMarkerDragEnd(marker: Marker) {
-                    markedLatLng = marker.position
-                    if (!isPositionConfirmed) {
-                        btnGoPulseAnimator?.cancel()
-                        isPositionConfirmed = true
-                        btnGo?.setImageResource(R.drawable.ic_fly)
-                        btnGo?.let { btnGoPulseAnimator = AnimationHelper.pulseInfinite(it, 1200) }
-                    }
-                }
-            })
-            
-            setOnCameraChangeListener(object : AMap.OnCameraChangeListener {
-                override fun onCameraChange(cameraPosition: com.amap.api.maps.model.CameraPosition) {}
-                override fun onCameraChangeFinish(cameraPosition: com.amap.api.maps.model.CameraPosition) {
-                    val prefs = context.getSharedPreferences(PrefsConfig.MAP_STATE, Context.MODE_PRIVATE)
-                    prefs.edit().apply {
-                        putFloat(PrefsConfig.MapState.KEY_LATITUDE, cameraPosition.target.latitude.toFloat())
-                        putFloat(PrefsConfig.MapState.KEY_LONGITUDE, cameraPosition.target.longitude.toFloat())
-                        putFloat(PrefsConfig.MapState.KEY_ZOOM, cameraPosition.zoom)
-                        apply()
-                    }
-                }
-            })
-        }
-        
-        restoreMapState()
-    }
-
-    /**
-     * 根据夜间模式更新地图类型
-     */
     private fun updateMapTypeForNightMode() {
         val prefs = context.getSharedPreferences(PrefsConfig.SETTINGS, Context.MODE_PRIVATE)
         val nightType = prefs.getInt("map_type_night", AMap.MAP_TYPE_NIGHT)
@@ -571,301 +210,7 @@ class MapWindowController(
         mapDelegate?.setNightMode(isNightMode, nightType, dayType)
     }
 
-    /**
-     * 恢复地图状态（从共享状态读取）
-     */
-    private fun restoreMapState() {
-        try {
-            if (aMap == null) return
-            
-            val sharedState = getSharedMapState()
-            
-            if (sharedState.centerLat > 0 && sharedState.centerLng > 0) {
-                val target = LatLng(sharedState.centerLat, sharedState.centerLng)
-                mapDelegate?.moveCamera(target, sharedState.zoom)
-            }
-            
-            if (sharedState.hasMarkedPosition) {
-                val markedPos = LatLng(sharedState.markedLat, sharedState.markedLng)
-                markMapPoint(markedPos)
-            }
-            
-            restoreSimulationState()
-        } catch (e: Exception) {
-            Timber.e(e, "恢复地图状态失败")
-        }
-    }
-
-    /**
-     * 刷新地图状态（从共享状态更新，供 FloatingWindowManager 调用）
-     */
     fun refreshMapState() {
-        restoreMapState()
-    }
-
-    /**
-     * 恢复模拟状态
-     * - 如果服务正在模拟定位，将按钮设置为激活状态（ic_fly 图标 + 脉冲动画）
-     * - 如果未模拟，保持待命状态（ic_position 图标 + 慢速脉冲）
-     */
-    private fun restoreSimulationState() {
-        try {
-            val simulating = isSimulating()
-            Timber.d("恢复模拟状态: isSimulating=$simulating")
-            
-            if (simulating) {
-                // 正在模拟：切换到激活状态
-                btnGoPulseAnimator?.cancel()
-                isPositionConfirmed = true
-                btnGo?.setImageResource(R.drawable.ic_fly)
-                btnGo?.let { btnGoPulseAnimator = AnimationHelper.pulseInfinite(it, 1200) }
-                Timber.d("模拟状态已恢复：激活状态")
-            } else {
-                // 未模拟：保持待命状态
-                btnGoPulseAnimator?.cancel()
-                isPositionConfirmed = false
-                btnGo?.setImageResource(R.drawable.ic_position)
-                btnGo?.let { btnGoPulseAnimator = AnimationHelper.pulseInfinite(it, 2000) }
-                Timber.d("模拟状态已恢复：待命状态")
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "恢复模拟状态失败")
-        }
-    }
-
-    /**
-     * 标记地图点
-     */
-    private fun markMapPoint(latLng: LatLng) {
-        markedLatLng = latLng
-        
-        val prefs = context.getSharedPreferences(PrefsConfig.MAP_STATE, Context.MODE_PRIVATE)
-        prefs.edit().apply {
-            putFloat(PrefsConfig.MapState.KEY_MARKED_LAT, latLng.latitude.toFloat())
-            putFloat(PrefsConfig.MapState.KEY_MARKED_LNG, latLng.longitude.toFloat())
-            apply()
-        }
-        
-        mapDelegate?.replaceMarker(latLng, draggable = true)
-        
-        btnGoPulseAnimator?.cancel()
-        isPositionConfirmed = true
-        btnGo?.setImageResource(R.drawable.ic_fly)
-        btnGo?.let { btnGoPulseAnimator = AnimationHelper.pulseInfinite(it, 1200) }
-    }
-
-    /**
-     * 处理确定按钮点击
-     */
-    private fun handleBtnGoClick() {
-        val marked = markedLatLng
-        
-        if (marked != null) {
-            // 有新位置：传送到新位置（如果未模拟会自动启动）
-            btnGoPulseAnimator?.cancel()
-            
-            if (!isPositionConfirmed) {
-                // 第一次确认：切换图标
-                btnGo?.animate()
-                    ?.scaleX(0.8f)
-                    ?.scaleY(0.8f)
-                    ?.setDuration(100)
-                    ?.withEndAction {
-                        btnGo?.setImageResource(R.drawable.ic_fly)
-                        btnGo?.setColorFilter(ContextCompat.getColor(context, R.color.on_primary))
-                        btnGo?.animate()
-                            ?.scaleX(1f)
-                            ?.scaleY(1f)
-                            ?.setDuration(100)
-                            ?.start()
-                    }
-                    ?.start()
-            }
-            
-            val wgs = MapUtils.gcj02ToWgs84(marked.longitude, marked.latitude)
-            onLocationSelected(wgs[1], wgs[0])
-            UIFeedbackHelper.showToast(context, context.getString(R.string.toast_teleport_success))
-            
-            mapDelegate?.animateCamera(marked)
-            
-            markedLatLng = null
-            
-            // 保持激活状态
-            isPositionConfirmed = true
-            btnGo?.let { btnGoPulseAnimator = AnimationHelper.pulseInfinite(it, 1200) }
-            
-        } else {
-            // 没有新位置：切换激活/去激活状态
-            if (isPositionConfirmed) {
-                // 激活 -> 去激活（停止模拟）
-                stopSimulation()
-                btnGoPulseAnimator?.cancel()
-                isPositionConfirmed = false
-                btnGo?.setImageResource(R.drawable.ic_position)
-                UIFeedbackHelper.showToast(context, context.getString(R.string.toast_simulation_stopped))
-            } else {
-                // 去激活 -> 无操作，提示用户先选择位置
-                UIFeedbackHelper.showToast(context, context.getString(R.string.toast_please_select_location_first))
-            }
-        }
-    }
-
-    private fun stopSimulation() {
-        try {
-            onStopSimulation()
-        } catch (e: Exception) {
-            Timber.e(e, "悬浮窗地图：停止模拟失败")
-        }
-    }
-
-    /**
-     * 重置地图相机
-     */
-    private fun resetMapCamera() {
-        val (lat, lng) = getCurrentLocationGcj02()
-        if (lat != 0.0 || lng != 0.0) {
-            mapDelegate?.animateCamera(LatLng(lat, lng), 15f)
-        }
-    }
-
-    /**
-     * 搜索 POI
-     */
-    private fun searchPoi(query: String) {
-        Timber.d("Searching POI: $query")
-        
-        val centerLat = aMap?.cameraPosition?.target?.latitude
-        val centerLng = aMap?.cameraPosition?.target?.longitude
-        
-        searchRepository.searchPlace(
-            keyword = query,
-            centerLat = centerLat,
-            centerLng = centerLng
-        ) { results ->
-            showSearchResults(results)
-        }
-    }
-
-    /**
-     * 显示搜索结果
-     */
-    private fun showSearchResults(results: List<com.mockloc.repository.PoiSearchHelper.PlaceItem>) {
-        Timber.d("showSearchResults called with ${results.size} items")
-        searchList?.removeAllViews()
-
-        if (results.isEmpty()) {
-            Timber.d("No results, hiding search scroll")
-            searchScroll?.visibility = View.GONE
-            return
-        }
-
-        // ✅ 提前检查 searchList 是否为 null，避免无效创建
-        val searchListView = searchList ?: run {
-            Timber.w("searchList is null, cannot show results")
-            return
-        }
-
-        // ✅ 性能优化：限制最大显示数量，避免过多 View 影响性能
-        // 悬浮窗空间有限，显示太多结果反而影响用户体验
-        val maxResults = minOf(results.size, 10)
-        val displayResults = results.take(maxResults)
-        
-        if (results.size > maxResults) {
-            Timber.d("Limiting results from ${results.size} to $maxResults for better performance")
-        }
-
-        val density = context.resources.displayMetrics.density
-        val paddingH = (12 * density).toInt()
-        val paddingV = (10 * density).toInt()
-
-        displayResults.forEach { result ->
-            val item = TextView(context).apply {
-                text = result.name
-                textSize = 14f
-                setTextColor(textPrimary)
-                setPadding(paddingH, paddingV, paddingH, paddingV)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                // ✅ 使用 Material Ripple 效果（更可靠）
-                try {
-                    val typedValue = android.util.TypedValue()
-                    context.theme.resolveAttribute(
-                        android.R.attr.selectableItemBackground,
-                        typedValue,
-                        true
-                    )
-                    setBackgroundResource(typedValue.resourceId)
-                } catch (e: Exception) {
-                    // 降级方案：设置简单的点击反馈
-                    Timber.w(e, "Failed to set ripple background, using fallback")
-                    isClickable = true
-                    isFocusable = true
-                }
-            }
-
-            // ✅ 提取点击逻辑，减少 Lambda 创建
-            item.setOnClickListener {
-                onSearchResultClicked(result)
-            }
-
-            searchListView.addView(item)
-            Timber.d("Added search result item: ${result.name}")
-        }
-
-        searchScroll?.visibility = View.VISIBLE
-        Timber.d("Search scroll visibility set to VISIBLE")
-    }
-
-    /**
-     * 处理搜索结果点击事件
-     */
-    private fun onSearchResultClicked(result: com.mockloc.repository.PoiSearchHelper.PlaceItem) {
-        val pos = LatLng(result.lat, result.lng)
-        mapDelegate?.animateCamera(pos, 16f)
-        markMapPoint(pos)
-        
-        searchScroll?.visibility = View.GONE
-        searchEditText?.setText("")
-        searchEditText?.clearFocus()
-    }
-
-    /**
-     * 初始化定位客户端
-     * 作用：让定位蓝点能够读取系统位置（包括 TestProvider 设置的模拟位置）
-     * 参考：MainActivity.kt 中的 initLocation() 实现
-     */
-    private fun initLocationClient() {
-        try {
-            // 使用 service 作为 Context，而不是 themedContext
-            locationClient = AMapLocationClient(serviceContext)
-            locationClient?.setLocationOption(AMapLocationClientOption().apply {
-                locationMode = AMapLocationClientOption.AMapLocationMode.Hight_Accuracy
-                isOnceLocation = false  // 持续定位
-                isNeedAddress = false
-                // 设置定位间隔（毫秒），持续定位必须设置
-                interval = 1000  // 1秒更新一次（最低1000ms）
-                // 允许模拟位置
-                isMockEnable = true
-            })
-            
-            // 设置定位监听
-            locationClient?.setLocationListener { location ->
-                if (location != null && location.errorCode == 0) {
-                    Timber.d("悬浮窗地图定位成功: ${location.latitude}, ${location.longitude}")
-                    // 高德地图会自动根据此位置更新蓝点
-                    // 这里不需要手动移动相机，避免干扰用户选点
-                } else {
-                    Timber.w("悬浮窗地图定位失败: ${location?.errorInfo}")
-                }
-            }
-            
-            // 开始定位
-            locationClient?.startLocation()
-            Timber.d("悬浮窗地图 AMapLocationClient 已启动")
-        } catch (e: Exception) {
-            Timber.e(e, "悬浮窗地图初始化定位客户端失败")
-        }
+        interactionHandler.restoreMapState()
     }
 }

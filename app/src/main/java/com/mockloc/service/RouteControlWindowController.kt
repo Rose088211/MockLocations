@@ -33,8 +33,8 @@ class RouteControlWindowController(
     
     override var isVisible: Boolean = false
         private set
-    
-    // ✅ 状态变化监听器
+    override val windowType: WindowType = WindowType.ROUTE_CONTROL
+
     private var stateChangeListener: ((Boolean) -> Unit)? = null
     
     // 拖动相关

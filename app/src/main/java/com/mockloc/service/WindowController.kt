@@ -45,6 +45,15 @@ interface WindowController {
      * 窗口是否可见
      */
     val isVisible: Boolean
+
+    val windowType: WindowType
+
+    fun resetTheme() {
+        if (isInitialized && isVisible) {
+            hide()
+            show()
+        }
+    }
     
     /**
      * 启用搜索框焦点（移除 FLAG_NOT_FOCUSABLE）

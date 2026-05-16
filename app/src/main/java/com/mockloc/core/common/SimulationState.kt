@@ -17,5 +17,6 @@ data class SimulationState(
     val isSimulating: Boolean = false,
     val isAutoMoving: Boolean = false,
     val speedMode: String = "walk",
-    val currentSpeed: Float = 1.4f
+    val currentSpeed: Float = 1.4f,
+    val error: String? = null
 )

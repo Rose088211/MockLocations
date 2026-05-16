@@ -55,6 +55,18 @@ object PrefsConfig {
         const val KEY_LAST_LAT = "last_lat"                  // 上次模拟纬度
         const val KEY_LAST_LNG = "last_lng"                  // 上次模拟经度
         const val KEY_LAST_ALT = "last_alt"                  // 上次模拟海拔
+
+        const val DEFAULT_WALK_SPEED = 5
+        const val DEFAULT_RUN_SPEED = 12
+        const val DEFAULT_BIKE_SPEED = 20
+        const val DEFAULT_ALTITUDE = 0f
+        const val DEFAULT_LOCATION_UPDATE_INTERVAL = 100L
+        const val DEFAULT_RANDOM_OFFSET = false
+        const val DEFAULT_JOYSTICK_HAPTIC = true
+        const val DEFAULT_AUTO_START = false
+        const val DEFAULT_LOGGING = true
+        const val DEFAULT_JOYSTICK_TYPE = 0
+        const val DEFAULT_HISTORY_EXPIRY = 30
     }
     
     // ==================== Map State 中的键名 ====================

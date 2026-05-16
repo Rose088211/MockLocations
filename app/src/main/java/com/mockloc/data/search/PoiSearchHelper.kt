@@ -1,4 +1,4 @@
-package com.mockloc.repository
+package com.mockloc.data.search
 
 import android.content.Context
 import com.mockloc.R

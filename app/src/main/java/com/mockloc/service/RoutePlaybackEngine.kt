@@ -43,6 +43,7 @@ class RoutePlaybackEngine(
     private var playbackJob: Job? = null
 
     private val baseIntervalMs = 100L  // 高频插值：100ms，确保每段路径平滑移动
+    private val uiUpdateInterval = 5    // 每5次插值更新一次UI状态，降低重组频率至约500ms
 
     fun setRoute(points: List<RoutePoint>) {
         if (_state.value.isPlaying) stop()
@@ -131,6 +132,7 @@ class RoutePlaybackEngine(
         playbackJob = scope.launch(Dispatchers.Default) {
             try {
                 var isFirstLoop = true
+                var uiStepCounter = 0
                 do {
                     val pts = pointsLock.withLock { routePoints }
                     // ✅ 关键修复：只有第一圈才从 resumeIndex 开始，后续循环必须从 0 开始以实现真正的闭环
@@ -158,11 +160,15 @@ class RoutePlaybackEngine(
                             val bearing = calculateBearing(from, to)
                             Timber.d("🎬 Calling onPositionUpdate: $interpolated, bearing=$bearing")
                             onPositionUpdate(interpolated, bearing)
-                            _state.update { s ->
-                                s.copy(
-                                    currentIndex = i,
-                                    progress = (i + fraction) / (pts.size - 1)
-                                )
+                            uiStepCounter++
+                            if (uiStepCounter >= uiUpdateInterval) {
+                                uiStepCounter = 0
+                                _state.update { s ->
+                                    s.copy(
+                                        currentIndex = i,
+                                        progress = (i + fraction) / (pts.size - 1)
+                                    )
+                                }
                             }
                             delay((baseIntervalMs / _state.value.speedMultiplier).toLong())
                         }

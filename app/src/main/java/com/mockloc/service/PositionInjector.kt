@@ -52,15 +52,20 @@ class PositionInjector(
      * 注册测试 LocationProvider（GPS + Network）
      * 先移除已有的测试 Provider，再重新添加
      */
-    fun registerTestProviders() {
+    fun registerTestProviders(): Boolean {
         safeRemoveTestProvider(LocationManager.NETWORK_PROVIDER)
         safeRemoveTestProvider(LocationManager.GPS_PROVIDER)
-        addTestProvider(LocationManager.NETWORK_PROVIDER, true,
+        val networkOk = addTestProvider(LocationManager.NETWORK_PROVIDER, true,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ProviderProperties.POWER_USAGE_LOW else Criteria.POWER_LOW,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ProviderProperties.ACCURACY_COARSE else Criteria.ACCURACY_COARSE)
-        addTestProvider(LocationManager.GPS_PROVIDER, false,
+        val gpsOk = addTestProvider(LocationManager.GPS_PROVIDER, false,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ProviderProperties.POWER_USAGE_HIGH else Criteria.POWER_HIGH,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ProviderProperties.ACCURACY_FINE else Criteria.ACCURACY_FINE)
+        val success = networkOk && gpsOk
+        if (!success) {
+            Timber.e("registerTestProviders failed: network=$networkOk, gps=$gpsOk")
+        }
+        return success
     }
 
     /**
@@ -71,12 +76,21 @@ class PositionInjector(
         safeRemoveTestProvider(LocationManager.GPS_PROVIDER)
     }
 
+    fun isProviderRegistered(): Boolean {
+        return try {
+            locationManager.getProvider(LocationManager.GPS_PROVIDER) != null &&
+                locationManager.getProvider(LocationManager.NETWORK_PROVIDER) != null
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /**
      * 添加单个测试 LocationProvider
      * API 31+ 使用 ProviderProperties 常量，API 31 以下使用 Criteria 常量
      */
-    private fun addTestProvider(provider: String, requiresNetwork: Boolean, powerUsage: Int, accuracy: Int) {
-        try {
+    private fun addTestProvider(provider: String, requiresNetwork: Boolean, powerUsage: Int, accuracy: Int): Boolean {
+        return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 locationManager.addTestProvider(provider, requiresNetwork, false, true, true, true, true, true, powerUsage, accuracy)
             } else {
@@ -86,8 +100,10 @@ class PositionInjector(
             if (!locationManager.isProviderEnabled(provider)) {
                 locationManager.setTestProviderEnabled(provider, true)
             }
+            true
         } catch (e: Exception) {
             Timber.w(e, "addTestProvider failed: $provider")
+            false
         }
     }
 
@@ -121,7 +137,7 @@ class PositionInjector(
      * @param provider LocationProvider 名称（GPS_PROVIDER 或 NETWORK_PROVIDER）
      * @param accuracy 精度值（Criteria.ACCURACY_FINE 或 Criteria.ACCURACY_COARSE）
      */
-    fun setLocation(provider: String, accuracy: Int) {
+    fun setLocation(provider: String, accuracy: Int): Boolean {
         try {
             val lat: Double
             val lng: Double
@@ -134,15 +150,15 @@ class PositionInjector(
 
             if (lat == 0.0 && lng == 0.0) {
                 Timber.w("setLocation($provider): 坐标无效 (0.0, 0.0)，跳过注入")
-                return
+                return false
             }
             if (lat.isNaN() || lng.isNaN()) {
                 Timber.w("setLocation($provider): 坐标为 NaN，跳过注入")
-                return
+                return false
             }
             if (kotlin.math.abs(lat) > 90 || kotlin.math.abs(lng) > 180) {
                 Timber.w("setLocation($provider): 坐标超出范围 lat=$lat, lng=$lng，跳过注入")
-                return
+                return false
             }
 
             val loc = locationLock.withLock {
@@ -164,8 +180,10 @@ class PositionInjector(
             }
             locationManager.setTestProviderLocation(provider, loc)
             Timber.d("setLocation($provider): lat=$lat, lng=$lng, alt=$alt")
+            return true
         } catch (e: Exception) {
             Timber.w(e, "setLocation failed: $provider")
+            return false
         }
     }
 

@@ -32,6 +32,9 @@ data class UpdateInfo(
     
     @SerializedName("md5")
     val md5: String = "",
+
+    @SerializedName("sha256")
+    val sha256: String = "",
     
     @SerializedName("publishTime")
     val publishTime: String = ""
