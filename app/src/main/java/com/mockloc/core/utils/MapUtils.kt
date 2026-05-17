@@ -37,9 +37,11 @@ class MapUtils(private val aMap: AMap) {
      * MainFragment 使用此方法（增量更新）
      */
     fun updateMarker(position: LatLng, moveCamera: Boolean = false, draggable: Boolean = true) {
-        if (currentMarker != null) {
+        val marker = currentMarker
+        if (marker != null) {
+            // ✅ 修复 H1：使用智能转换替代 !! 非空断言
             // 复用现有 Marker，仅更新位置（避免 remove/add 导致的闪烁）
-            currentMarker!!.position = position
+            marker.position = position
         } else {
             currentMarker = aMap.addMarker(
                 MarkerOptions()

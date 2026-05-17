@@ -73,6 +73,9 @@ class LocationService : Service() {
     private lateinit var historyCleanup: HistoryCleanupHelper
     private lateinit var simulationController: SimulationController
     private lateinit var commandHandler: ServiceCommandHandler
+    
+    // ✅ 修复 H2：添加初始化状态标志，防止未初始化时访问
+    @Volatile private var isInitialized = false
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
@@ -159,6 +162,10 @@ class LocationService : Service() {
 
         initFloatingWindow()
         initRoutePlaybackEngine()
+        
+        // ✅ 修复 H2：所有组件初始化完成后，标记为已初始化
+        isInitialized = true
+        Timber.d("LocationService fully initialized")
     }
 
     private fun initRoutePlaybackEngine() {
@@ -194,6 +201,12 @@ class LocationService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // ✅ 修复 H2：检查服务是否已完全初始化
+        if (!isInitialized) {
+            Timber.e("onStartCommand called before service is fully initialized")
+            return START_NOT_STICKY
+        }
+        
         when (intent?.action) {
             ACTION_START -> commandHandler.handleActionStart(intent)
             ACTION_STOP -> simulationController.stopSimulation()

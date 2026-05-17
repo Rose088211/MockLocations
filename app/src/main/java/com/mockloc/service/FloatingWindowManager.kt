@@ -48,7 +48,8 @@ class FloatingWindowManager(
     private var routeControlController: RouteControlWindowController? = null
 
     private var sharedMapStateJob: Job? = null
-    private lateinit var controllerFactory: WindowControllerFactory
+    // ✅ 修复 H4：改为可空类型，避免 UninitializedPropertyAccessException
+    private var controllerFactory: WindowControllerFactory? = null
 
     interface FloatingWindowListener {
         fun onDirection(auto: Boolean, angle: Double, r: Double)
@@ -76,20 +77,22 @@ class FloatingWindowManager(
                 onPositionSelected = { lat, lng, alt -> listener?.onPositionSelected(lat, lng, alt) }  // ✅ 不再交换参数
             )
 
-            joystickController = controllerFactory.createJoystickController(
+            joystickController = controllerFactory?.createJoystickController(
                 onDirectionChanged = { auto, angle, r -> listener?.onDirection(auto, angle, r) }
             ) ?: throw IllegalStateException("JoystickController creation failed")
 
-            mapController = controllerFactory.createMapController()
+            mapController = controllerFactory?.createMapController()
                 ?: throw IllegalStateException("MapWindowController creation failed")
 
-            historyController = controllerFactory.createHistoryController()
+            historyController = controllerFactory?.createHistoryController()
                 ?: throw IllegalStateException("HistoryWindowController creation failed")
 
             Timber.d("All window controllers initialized successfully")
             startSharedMapStateListener()
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize window controllers")
+            // ✅ 修复 H4：异常时显式置为 null
+            controllerFactory = null
             joystickController = null
             mapController = null
             historyController = null

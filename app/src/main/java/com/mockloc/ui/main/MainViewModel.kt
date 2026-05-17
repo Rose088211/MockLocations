@@ -24,7 +24,11 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import timber.log.Timber
 
-class MainViewModel(application: Application) : ViewModel() {
+class MainViewModel(
+    application: Application,
+    private val locationRepository: LocationRepository,  // ✅ 修复 H3：通过构造函数注入
+    private val searchRepository: SearchRepository       // ✅ 修复 H3：通过构造函数注入
+) : ViewModel() {
 
     private val context: Context = application.applicationContext
 
@@ -49,16 +53,7 @@ class MainViewModel(application: Application) : ViewModel() {
     private val _favoriteResult = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val favoriteResult: SharedFlow<String> = _favoriteResult.asSharedFlow()
 
-    private val locationRepository by lazy {
-        LocationRepository(
-            org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.HistoryLocationDao::class.java),
-            org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.FavoriteLocationDao::class.java)
-        )
-    }
-    private val searchRepository by lazy { SearchRepository(
-        org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.SearchHistoryDao::class.java),
-        PoiSearchHelper(application)
-    ) }
+    // ✅ 修复 H3：删除 by lazy 块，直接使用注入的 Repository
 
     fun searchPlaces(query: String, centerLat: Double? = null, centerLng: Double? = null) {
         if (query.isBlank()) {

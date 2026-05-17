@@ -23,7 +23,8 @@ val repositoryModule = module {
 
     single { LocationServiceConnector(get<android.app.Application>()) }
 
-    viewModel { MainViewModel(get<android.app.Application>()) }
+    // ✅ 修复 H3：MainViewModel 通过构造函数注入 Repository
+    viewModel { MainViewModel(get(), get(), get()) }
     viewModel { MapViewModel(get<android.app.Application>(), get()) }
     viewModel { SimulationViewModel(get<android.app.Application>(), get()) }
     viewModel { RouteViewModel(get<android.app.Application>(), get()) }
