@@ -14,7 +14,9 @@ interface SearchHistoryDao {
     
     /**
      * 根据坐标查询搜索历史（检查是否已存在）
-     * 注意：调用方需确保传入的坐标已统一精度（6位小数）
+     * 
+     * ⚠️ 注意：调用方必须确保传入的坐标已统一精度（使用 CoordinateUtils.roundCoordinate）
+     * 否则可能导致查询失败或重复记录
      */
     @Query("SELECT * FROM search_history WHERE latitude = :lat AND longitude = :lng LIMIT 1")
     suspend fun findByCoordinates(lat: Double, lng: Double): SearchHistory?
