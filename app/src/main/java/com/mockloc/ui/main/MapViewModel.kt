@@ -166,39 +166,79 @@ class MapViewModel(application: Application, private val serviceConnector: Locat
     }
 
     fun restoreMapState(): LatLng? {
-        val lat = prefs.getFloat(PrefsConfig.MapState.KEY_LATITUDE, -1f)
-        val lng = prefs.getFloat(PrefsConfig.MapState.KEY_LONGITUDE, -1f)
-        val zoom = prefs.getFloat(PrefsConfig.MapState.KEY_ZOOM, 15f)
+        return try {
+            // ✅ 修复崩溃：添加类型安全检查，防止 ClassCastException
+            val lat = prefs.getFloat(PrefsConfig.MapState.KEY_LATITUDE, -1f)
+            val lng = prefs.getFloat(PrefsConfig.MapState.KEY_LONGITUDE, -1f)
+            val zoom = prefs.getFloat(PrefsConfig.MapState.KEY_ZOOM, 15f)
 
-        return if (lat > 0 && lng > 0) {
-            val center = LatLng(lat.toDouble(), lng.toDouble())
-            _mapState.update { state ->
-                state.copy(center = center, zoom = zoom)
+            if (lat > 0 && lng > 0) {
+                val center = LatLng(lat.toDouble(), lng.toDouble())
+                _mapState.update { state ->
+                    state.copy(center = center, zoom = zoom)
+                }
+                Timber.d("恢复地图状态: $center, zoom=$zoom")
+                center
+            } else {
+                val chinaCenter = LatLng(35.8617, 104.1954)
+                _mapState.update { state ->
+                    state.copy(center = chinaCenter, zoom = 12f)
+                }
+                Timber.d("显示默认视图: 中国地图（城市级别，zoom=12）")
+                chinaCenter
             }
-            Timber.d("恢复地图状态: $center, zoom=$zoom")
-            center
-        } else {
+        } catch (e: ClassCastException) {
+            // ✅ 如果数据类型不匹配（String vs Float），清除旧数据并返回默认值
+            Timber.w(e, "地图状态数据类型错误，清除旧数据")
+            prefs.edit().remove(PrefsConfig.MapState.KEY_LATITUDE)
+                .remove(PrefsConfig.MapState.KEY_LONGITUDE)
+                .remove(PrefsConfig.MapState.KEY_ZOOM)
+                .remove(PrefsConfig.MapState.KEY_MARKED_LAT)
+                .remove(PrefsConfig.MapState.KEY_MARKED_LNG)
+                .apply()
+            
+            // 返回默认中国中心点
             val chinaCenter = LatLng(35.8617, 104.1954)
             _mapState.update { state ->
                 state.copy(center = chinaCenter, zoom = 12f)
             }
-            Timber.d("显示默认视图: 中国地图（城市级别，zoom=12）")
+            chinaCenter
+        } catch (e: Exception) {
+            // ✅ 捕获其他异常，防止崩溃
+            Timber.e(e, "恢复地图状态失败")
+            val chinaCenter = LatLng(35.8617, 104.1954)
+            _mapState.update { state ->
+                state.copy(center = chinaCenter, zoom = 12f)
+            }
             chinaCenter
         }
     }
 
     fun restoreMarkedPosition(): LatLng? {
-        val lat = prefs.getFloat(PrefsConfig.MapState.KEY_MARKED_LAT, -1f)
-        val lng = prefs.getFloat(PrefsConfig.MapState.KEY_MARKED_LNG, -1f)
+        return try {
+            // ✅ 修复崩溃：添加类型安全检查
+            val lat = prefs.getFloat(PrefsConfig.MapState.KEY_MARKED_LAT, -1f)
+            val lng = prefs.getFloat(PrefsConfig.MapState.KEY_MARKED_LNG, -1f)
 
-        return if (lat > 0 && lng > 0) {
-            val marked = LatLng(lat.toDouble(), lng.toDouble())
-            _mapState.update { state ->
-                state.copy(markedPosition = marked)
+            if (lat > 0 && lng > 0) {
+                val marked = LatLng(lat.toDouble(), lng.toDouble())
+                _mapState.update { state ->
+                    state.copy(markedPosition = marked)
+                }
+                Timber.d("恢复标记位置: $marked")
+                marked
+            } else {
+                null
             }
-            Timber.d("恢复标记位置: $marked")
-            marked
-        } else {
+        } catch (e: ClassCastException) {
+            // ✅ 如果数据类型不匹配，清除旧数据
+            Timber.w(e, "标记位置数据类型错误，清除旧数据")
+            prefs.edit().remove(PrefsConfig.MapState.KEY_MARKED_LAT)
+                .remove(PrefsConfig.MapState.KEY_MARKED_LNG)
+                .apply()
+            null
+        } catch (e: Exception) {
+            Timber.e(e, "恢夏标记位置失败")
             null
         }
     }
