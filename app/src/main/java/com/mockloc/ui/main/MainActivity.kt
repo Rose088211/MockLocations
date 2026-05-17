@@ -21,13 +21,18 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        checkForUpdate()
-
         if (savedInstanceState == null) {
             supportFragmentManager.commit {
                 setReorderingAllowed(true)
                 add(R.id.root_layout, MainFragment(), "main_fragment")
             }
+        }
+
+        // ✅ 优化：延迟检查更新，避免阻塞 Activity 启动
+        lifecycleScope.launch {
+            // 等待 1 秒后再检查更新，让 UI 先渲染完成
+            kotlinx.coroutines.delay(1000)
+            checkForUpdate()
         }
     }
 
