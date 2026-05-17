@@ -83,7 +83,12 @@ class SimulationController(
         }
     }
 
-    fun stopSimulation() {
+    /**
+     * 内部停止方法（提取公共逻辑）
+     * 
+     * @param stopService 是否停止服务（true=单点定位停止，false=路线播放停止）
+     */
+    private fun stopInternal(stopService: Boolean) {
         serviceScope.launch(Dispatchers.IO) {
             positionLock.withLock {
                 if (!isRunning) return@withLock
@@ -94,25 +99,24 @@ class SimulationController(
                 movementController.cancelAutoMove()
                 positionInjector.removeTestProviders()
                 onHideFloatingWindow()
-                onStopSelf()
+                
+                if (stopService) {
+                    // 单点定位停止：同时停止服务
+                    onStopSelf()
+                } else {
+                    // 路线播放停止：仅重置状态，不停止服务
+                    Timber.d("Route stopped, all states reset")
+                }
             }
         }
     }
 
+    fun stopSimulation() {
+        stopInternal(stopService = true)
+    }
+
     fun stopRoute() {
-        serviceScope.launch(Dispatchers.IO) {
-            positionLock.withLock {
-                if (!isRunning) return@withLock
-                isRunning = false
-                LocationService.setStaticRunning(false)
-                _simulationState.update { it.copy(isSimulating = false, isAutoMoving = false) }
-                moveJob?.cancel()
-                movementController.cancelAutoMove()
-                positionInjector.removeTestProviders()
-                onHideFloatingWindow()
-                Timber.d("Route stopped, all states reset")
-            }
-        }
+        stopInternal(stopService = false)
     }
 
     fun setPositionWgs84(lat: Double, lng: Double, alt: Double) {
