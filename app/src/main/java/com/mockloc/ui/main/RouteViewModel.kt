@@ -129,6 +129,15 @@ class RouteViewModel(application: Application, private val serviceConnector: Loc
             MovementMode.BIKE -> MovementMode.WALK
         }
         _routeState.update { it.copy(movementMode = nextMode) }
+        
+        // ✅ 修复：通知 LocationService 更新运动模式
+        val serviceMode = when (nextMode) {
+            MovementMode.WALK -> com.mockloc.service.RoutePlaybackEngine.MovementMode.WALK
+            MovementMode.RUN -> com.mockloc.service.RoutePlaybackEngine.MovementMode.RUN
+            MovementMode.BIKE -> com.mockloc.service.RoutePlaybackEngine.MovementMode.BIKE
+        }
+        serviceConnector.execute { setRouteMovementMode(serviceMode) }
+        
         Timber.d("Movement mode changed to: $nextMode")
     }
 

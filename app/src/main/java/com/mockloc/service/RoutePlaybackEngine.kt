@@ -1,6 +1,8 @@
 package com.mockloc.service
 
+import android.content.SharedPreferences
 import com.amap.api.maps.model.LatLng
+import com.mockloc.util.PrefsConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,10 +33,34 @@ data class RoutePlaybackState(
     val isStarting: Boolean = false  // ✅ 新增：启动过渡状态，防止竞争
 )
 
+/**
+ * 路线播放引擎
+ *
+ * 职责：
+ * - 管理路线点集合（增删改查）
+ * - 执行路线播放（插值计算、平滑移动）
+ * - 支持速度倍率调节（0.5x ~ 4x）
+ * - 支持循环播放
+ *
+ * ⚠️ 速度控制：
+ * - 基础速度从 SharedPreferences 读取，根据运动模式（WALK/RUN/BIKE）动态调整
+ * - 最终速度 = 基础速度 × speedMultiplier
+ * - 响应用户 Settings 变化，无需重启播放
+ */
 class RoutePlaybackEngine(
     private val scope: CoroutineScope,
+    private val prefs: SharedPreferences,  // ✅ 新增：读取用户配置的速度
+    private val getMovementMode: () -> MovementMode,  // ✅ 新增：获取当前运动模式
     private val onPositionUpdate: (LatLng, Float) -> Unit
 ) {
+    /**
+     * 运动模式（与 RouteViewModel.MovementMode 保持一致）
+     */
+    enum class MovementMode {
+        WALK,   // 步行
+        RUN,    // 跑步
+        BIKE    // 骑行
+    }
     private val _state = MutableStateFlow(RoutePlaybackState())
     val state: StateFlow<RoutePlaybackState> = _state.asStateFlow()
 
@@ -215,9 +241,8 @@ class RoutePlaybackEngine(
             to.latitude, to.longitude, distance
         )
 
-        // 基础速度 20 km/h（合理导航速度），速度 * 倍率 = 每秒移动米数
-        // baseIntervalMs = 100ms，步长 = 速度 * 0.1 秒
-        val baseSpeedKmh = 20.0f
+        // ✅ 修复：根据运动模式从 Settings 读取基础速度
+        val baseSpeedKmh = getBaseSpeedKmh()
         val currentSpeedKmh = baseSpeedKmh * speedMultiplier
         val metersPerSecond = currentSpeedKmh * 1000 / 3600
 
@@ -226,6 +251,21 @@ class RoutePlaybackEngine(
 
         val steps = (distance[0] / metersPerStep.coerceAtLeast(1.0)).toInt()
         return steps.coerceIn(1, 1000)
+    }
+
+    /**
+     * 获取当前基础速度（km/h）
+     * 根据运动模式从 SharedPreferences 读取用户配置
+     */
+    private fun getBaseSpeedKmh(): Float {
+        val mode = getMovementMode()
+        val speedKmh = when (mode) {
+            MovementMode.WALK -> prefs.getInt(PrefsConfig.Settings.KEY_WALK_SPEED, PrefsConfig.Settings.DEFAULT_WALK_SPEED).coerceIn(1, 15)
+            MovementMode.RUN -> prefs.getInt(PrefsConfig.Settings.KEY_RUN_SPEED, PrefsConfig.Settings.DEFAULT_RUN_SPEED).coerceIn(5, 30)
+            MovementMode.BIKE -> prefs.getInt(PrefsConfig.Settings.KEY_BIKE_SPEED, PrefsConfig.Settings.DEFAULT_BIKE_SPEED).coerceIn(10, 50)
+        }
+        Timber.d("Route playback base speed: mode=$mode, speed=${speedKmh} km/h")
+        return speedKmh.toFloat()
     }
 
     private fun interpolate(from: LatLng, to: LatLng, fraction: Float): LatLng {

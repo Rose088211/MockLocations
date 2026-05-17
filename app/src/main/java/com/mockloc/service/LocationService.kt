@@ -89,8 +89,17 @@ class LocationService : Service() {
     private var isJoystickVisible = false
     private var routePlaybackEngine: RoutePlaybackEngine? = null
     private var routeControlStateListener: ((Boolean) -> Unit)? = null
+    
+    // ✅ 新增：路线播放的当前运动模式（默认 WALK）
+    @Volatile private var routeMovementMode = RoutePlaybackEngine.MovementMode.WALK
 
     fun setRouteControlStateListener(listener: ((Boolean) -> Unit)?) { routeControlStateListener = listener }
+    
+    // ✅ 新增：设置路线播放的运动模式
+    fun setRouteMovementMode(mode: RoutePlaybackEngine.MovementMode) {
+        routeMovementMode = mode
+        Timber.d("Route movement mode changed to: $mode")
+    }
 
     inner class LocalBinder : Binder() { fun getService(): LocationService = this@LocationService }
 
@@ -153,9 +162,14 @@ class LocationService : Service() {
     }
 
     private fun initRoutePlaybackEngine() {
-        routePlaybackEngine = RoutePlaybackEngine(serviceScope) { latLng, bearing ->
-            simulationController.updatePlaybackPosition(latLng.longitude, latLng.latitude, positionInjector.altitude, bearing)
-        }
+        routePlaybackEngine = RoutePlaybackEngine(
+            serviceScope,
+            prefs,  // ✅ 传递 SharedPreferences
+            { routeMovementMode },  // ✅ 传递获取运动模式的回调
+            onPositionUpdate = { latLng, bearing ->
+                simulationController.updatePlaybackPosition(latLng.longitude, latLng.latitude, positionInjector.altitude, bearing)
+            }
+        )
         routePlaybackEngineRef.value = routePlaybackEngine
         serviceScope.launch {
             routePlaybackEngine?.state?.collect { state ->
