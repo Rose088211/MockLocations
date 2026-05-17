@@ -4,8 +4,8 @@
     <style name="Theme.VirtualLocation.Splash" parent="Theme.Material3.Light.NoActionBar">
         <!-- 启动页背景色 -->
         <item name="android:windowSplashScreenBackground">@color/background</item>
-        <!-- 使用应用图标作为启动页图标 -->
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <!-- ✅ 修复：使用专用的启动页图标（主题色），在浅色背景下更醒目 -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_foreground</item>
         <!-- 动画时长设为最短 -->
         <item name="android:windowSplashScreenAnimationDuration">200</item>
         <!-- 全屏显示 -->
