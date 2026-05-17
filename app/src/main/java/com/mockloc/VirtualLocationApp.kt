@@ -22,7 +22,6 @@ class VirtualLocationApp : Application() {
 
     companion object {
         const val CHANNEL_ID_LOCATION = "location_service"
-        const val CHANNEL_ID_FLOATING = "floating_window"
 
         @Volatile
         private var instance: VirtualLocationApp? = null
@@ -89,16 +88,7 @@ class VirtualLocationApp : Application() {
                 setShowBadge(false)
             }
             
-            val floatingChannel = NotificationChannel(
-                CHANNEL_ID_FLOATING,
-                "悬浮窗",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "悬浮窗控制面板"
-                setShowBadge(false)
-            }
-            
-            notificationManager.createNotificationChannels(listOf(locationChannel, floatingChannel))
+            notificationManager.createNotificationChannel(locationChannel)
         }
     }
 

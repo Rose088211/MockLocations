@@ -29,15 +29,8 @@ class ServiceNotificationManager(
 
     private lateinit var noteActionReceiver: NoteActionReceiver
 
-    fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "定位服务", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "虚拟定位服务运行状态"
-                setShowBadge(false)
-            }
-            service.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-        }
-    }
+    // ✅ 修复：移除重复的渠道创建逻辑，渠道已在 VirtualLocationApp 中创建
+    // fun createNotificationChannel() { ... } 已删除
 
     fun createNotification(): Notification {
         val clickPI = PendingIntent.getActivity(service, 1,
@@ -59,7 +52,7 @@ class ServiceNotificationManager(
 
     fun startForeground() {
         try {
-            createNotificationChannel()
+            // ✅ 修复：不再调用 createNotificationChannel()，渠道已在 VirtualLocationApp 中创建
             service.startForeground(NOTIFICATION_ID, createNotification())
         } catch (e: Exception) {
             Timber.e(e, "startForeground failed")
