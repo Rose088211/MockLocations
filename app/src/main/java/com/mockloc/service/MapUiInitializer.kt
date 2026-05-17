@@ -18,7 +18,7 @@ import com.amap.api.maps.model.Marker
 import com.amap.api.maps.model.MyLocationStyle
 import com.mockloc.R
 import com.mockloc.core.animation.AnimationManager
-import com.mockloc.core.utils.MapDelegate
+import com.mockloc.core.utils.MapUtils
 import com.mockloc.util.PrefsConfig
 import timber.log.Timber
 
@@ -179,7 +179,7 @@ class MapUiInitializer(
 
     fun setupMap(
         aMap: AMap,
-        mapDelegate: MapDelegate,
+        mapDelegate: MapUtils,  // ✅ 使用重命名后的类
         isNightMode: Boolean,
         locationHelper: FloatingLocationHelper,
         onMarkMapPoint: (com.amap.api.maps.model.LatLng) -> Unit,

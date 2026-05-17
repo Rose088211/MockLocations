@@ -15,7 +15,7 @@ import com.amap.api.maps.model.Marker
 import com.amap.api.maps.model.MarkerOptions
 
 /**
- * 地图操作共享层
+ * 地图操作工具类
  *
  * 消除 MainFragment 和 MapWindowController 之间的地图逻辑重复。
  * 只抽取真正重复的基础操作：
@@ -26,7 +26,7 @@ import com.amap.api.maps.model.MarkerOptions
  *
  * 注意：不包含业务逻辑（点击事件处理、搜索等由各自实现）
  */
-class MapDelegate(private val aMap: AMap) {
+class MapUtils(private val aMap: AMap) {
 
     private var currentMarker: Marker? = null
 

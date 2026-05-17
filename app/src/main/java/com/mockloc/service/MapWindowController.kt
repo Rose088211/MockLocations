@@ -7,7 +7,7 @@ import androidx.core.content.ContextCompat
 import com.amap.api.maps.AMap
 import com.amap.api.maps.model.LatLng
 import com.mockloc.R
-import com.mockloc.core.utils.MapDelegate
+import com.mockloc.core.utils.MapUtils
 import com.mockloc.core.animation.AnimationManager
 import com.mockloc.data.repository.SearchRepository
 import com.mockloc.util.PrefsConfig
@@ -37,7 +37,7 @@ class MapWindowController(
     override val windowType: WindowType = WindowType.MAP
 
     private var aMap: AMap? = null
-    private var mapDelegate: MapDelegate? = null
+    private var mapDelegate: MapUtils? = null  // ✅ 使用重命名后的类
     private val locationHelper = FloatingLocationHelper(serviceContext)
     private lateinit var searchDelegate: FloatingSearchDelegate
     private var btnGoPulseAnimator: android.animation.ValueAnimator? = null
@@ -103,7 +103,7 @@ class MapWindowController(
             aMap = mv?.map
             val am = aMap
             if (am != null) {
-                mapDelegate = MapDelegate(am)
+                mapDelegate = MapUtils(am)
 
                 interactionHandler = MapInteractionHandler(
                     context = context,

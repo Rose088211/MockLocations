@@ -5,15 +5,14 @@ import androidx.core.content.ContextCompat
 import com.amap.api.maps.model.LatLng
 import com.mockloc.R
 import com.mockloc.core.animation.AnimationManager
-import com.mockloc.core.utils.MapDelegate
-import com.mockloc.util.MapUtils
+import com.mockloc.core.utils.MapUtils as CoreMapUtils  // ✅ 使用别名避免冲突
 import com.mockloc.util.PrefsConfig
 import com.mockloc.util.UIFeedbackHelper
 import timber.log.Timber
 
 class MapInteractionHandler(
     private val context: Context,
-    private val mapDelegate: MapDelegate,
+    private val mapDelegate: CoreMapUtils,  // ✅ 使用重命名后的类
     private val callbacks: MapWindowCallbacks,
     private val getBtnGo: () -> android.widget.ImageButton?,
     private val setBtnGoPulseAnimator: (android.animation.ValueAnimator?) -> Unit,
@@ -67,7 +66,7 @@ class MapInteractionHandler(
                     ?.start()
             }
 
-            val wgs = MapUtils.gcj02ToWgs84(marked.longitude, marked.latitude)
+            val wgs = com.mockloc.util.MapUtils.gcj02ToWgs84(marked.longitude, marked.latitude)  // ✅ 使用坐标转换工具类
             callbacks.onLocationSelected(wgs[1], wgs[0])
             UIFeedbackHelper.showToast(context, context.getString(R.string.toast_teleport_success))
             mapDelegate.animateCamera(marked)
