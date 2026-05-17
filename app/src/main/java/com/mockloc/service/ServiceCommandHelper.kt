@@ -7,6 +7,20 @@ import timber.log.Timber
 
 object ServiceCommandHelper {
 
+    /**
+     * 发送启动模拟命令
+     *
+     * ⚠️ 坐标系约定：
+     * - UI 层传递的 latitude/longitude 必须是 GCJ-02 坐标系（高德地图）
+     * - isGcj02 参数应始终为 true（除非有特殊需求）
+     * - Service 层会自动转换为 WGS-84 并注入系统
+     *
+     * @param context 应用上下文
+     * @param latitude GCJ-02 纬度
+     * @param longitude GCJ-02 经度
+     * @param altitude 海拔高度（米）
+     * @param isGcj02 坐标是否为 GCJ-02 坐标系（默认 true）
+     */
     fun sendStart(
         context: Context,
         latitude: Double,
@@ -24,12 +38,29 @@ object ServiceCommandHelper {
         Timber.d("Sent ACTION_START: lat=$latitude, lng=$longitude, alt=$altitude, gcj02=$isGcj02")
     }
 
+    /**
+     * 发送停止模拟命令
+     */
     fun sendStop(context: Context) {
         val intent = buildIntent(context, LocationService.ACTION_STOP)
         context.startService(intent)
         Timber.d("Sent ACTION_STOP")
     }
 
+    /**
+     * 发送更新位置命令（传送）
+     *
+     * ⚠️ 坐标系约定：
+     * - UI 层传递的 latitude/longitude 必须是 GCJ-02 坐标系（高德地图）
+     * - isGcj02 参数应始终为 true（除非有特殊需求）
+     * - Service 层会自动转换为 WGS-84 并注入系统
+     *
+     * @param context 应用上下文
+     * @param latitude GCJ-02 纬度
+     * @param longitude GCJ-02 经度
+     * @param altitude 海拔高度（米）
+     * @param isGcj02 坐标是否为 GCJ-02 坐标系（默认 true）
+     */
     fun sendUpdate(
         context: Context,
         latitude: Double,

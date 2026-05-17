@@ -21,6 +21,12 @@ class ServiceCommandHandler(
         }
         positionInjector.updateAltitude(intent.getDoubleExtra(LocationService.EXTRA_ALTITUDE, getAltitudeFromPrefs()))
         val isGcj02 = intent.getBooleanExtra(LocationService.EXTRA_COORD_GCJ02, true)
+        
+        // ✅ 运行时断言：UI 层应该始终传递 isGcj02=true
+        if (!isGcj02) {
+            Timber.w("⚠️ Received isGcj02=false in ACTION_START, this should not happen from UI layer!")
+        }
+        
         if (isGcj02 && latitude != 0.0 && longitude != 0.0) {
             val wgs = MapUtils.gcj02ToWgs84(longitude, latitude)
             simulationController.startSimulation(wgs[1], wgs[0])
@@ -38,6 +44,12 @@ class ServiceCommandHandler(
             return
         }
         val isGcj02 = intent.getBooleanExtra(LocationService.EXTRA_COORD_GCJ02, true)
+        
+        // ✅ 运行时断言：UI 层应该始终传递 isGcj02=true
+        if (!isGcj02) {
+            Timber.w("⚠️ Received isGcj02=false in ACTION_UPDATE, this should not happen from UI layer!")
+        }
+        
         if (isGcj02) {
             val wgs = MapUtils.gcj02ToWgs84(longitude, latitude)
             simulationController.updateTargetLocation(wgs[1], wgs[0])

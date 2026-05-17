@@ -135,31 +135,6 @@ class SimulationDelegate(
         }
     }
 
-    fun teleportToPosition(latitude: Double, longitude: Double, altitude: Float) {
-        try {
-            com.mockloc.service.ServiceCommandHelper.sendUpdate(
-                fragment.requireContext(), latitude, longitude, altitude.toDouble(), isGcj02 = true
-            )
-            onUpdateMarker?.invoke(com.amap.api.maps.model.LatLng(latitude, longitude), true)
-            UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_teleport_success))
-        } catch (e: Exception) {
-            Timber.e(e, "传送失败")
-            UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_teleport_failed, e.message))
-        }
-    }
-
-    fun updatePosition(latitude: Double, longitude: Double, altitude: Float) {
-        try {
-            com.mockloc.service.ServiceCommandHelper.sendUpdate(
-                fragment.requireContext(), latitude, longitude, altitude.toDouble(), isGcj02 = false
-            )
-            onUpdateMarker?.invoke(com.amap.api.maps.model.LatLng(latitude, longitude), true)
-        } catch (e: Exception) {
-            Timber.e(e, "更新位置失败")
-            UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_update_location_failed, e.message))
-        }
-    }
-
     fun handleSimulationControlEvent(event: SimulationViewModel.SimulationControlEvent) {
         Timber.d("handleSimulationControlEvent: eventType=${event.eventType}")
         when (event.eventType) {
@@ -182,8 +157,18 @@ class SimulationDelegate(
                     Timber.w("UPDATE_POSITION event missing coordinates: lat=$lat, lng=$lng")
                     return
                 }
-                teleportToPosition(lat, lng, event.altitude)
-                onSaveToHistory?.invoke(lat, lng)
+                // ✅ 修复：使用 sendUpdate 直接传送位置（GCJ-02 → WGS-84 转换由 ServiceCommandHandler 处理）
+                try {
+                    com.mockloc.service.ServiceCommandHelper.sendUpdate(
+                        fragment.requireContext(), lat, lng, event.altitude.toDouble(), isGcj02 = true
+                    )
+                    onUpdateMarker?.invoke(com.amap.api.maps.model.LatLng(lat, lng), true)
+                    onSaveToHistory?.invoke(lat, lng)
+                    UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_teleport_success))
+                } catch (e: Exception) {
+                    Timber.e(e, "传送失败")
+                    UIFeedbackHelper.showToast(fragment.requireContext(), fragment.getString(R.string.toast_teleport_failed, e.message))
+                }
             }
         }
     }
