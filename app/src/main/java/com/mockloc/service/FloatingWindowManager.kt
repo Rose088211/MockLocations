@@ -52,7 +52,7 @@ class FloatingWindowManager(
 
     interface FloatingWindowListener {
         fun onDirection(auto: Boolean, angle: Double, r: Double)
-        fun onPositionSelected(wgsLng: Double, wgsLat: Double, alt: Double)
+        fun onPositionSelected(wgsLat: Double, wgsLng: Double, alt: Double)  // ✅ 统一为 (lat, lng, alt)
         fun onSpeedChanged(speedMs: Float)
     }
 
@@ -73,7 +73,7 @@ class FloatingWindowManager(
                 switchToJoystick = { switchToJoystick() },
                 switchToHistory = { switchToHistory() },
                 switchToMap = { switchToMap() },
-                onPositionSelected = { lng, lat, alt -> listener?.onPositionSelected(lng, lat, alt) }
+                onPositionSelected = { lat, lng, alt -> listener?.onPositionSelected(lat, lng, alt) }  // ✅ 不再交换参数
             )
 
             joystickController = controllerFactory.createJoystickController(

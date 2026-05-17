@@ -61,7 +61,7 @@ class WindowControllerFactory(
                     override fun onSwitchToJoystick() = switchToJoystick()
                     override fun onSwitchToHistory() = switchToHistory()
                     override fun onLocationSelected(lat: Double, lng: Double) {
-                        onPositionSelected(lng, lat, 0.0)
+                        onPositionSelected(lat, lng, 0.0)  // ✅ 不再交换参数
                     }
                     override fun getCurrentLocationGcj02() = service.getCurrentLocationGcj02()
                     override fun isSimulating() = LocationService.isSimulating()
@@ -101,7 +101,7 @@ class WindowControllerFactory(
                 onSwitchToMap = switchToMap,
                 onHistorySelected = { location ->
                     val wgs = com.mockloc.util.MapUtils.gcj02ToWgs84(location.longitude, location.latitude)
-                    onPositionSelected(wgs[0], wgs[1], 0.0)
+                    onPositionSelected(wgs[1], wgs[0], 0.0)  // ✅ wgs[1]=lat, wgs[0]=lng，符合 (lat, lng) 顺序
                 },
                 locationRepository = locationRepository,
                 serviceScope = serviceScope

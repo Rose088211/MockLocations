@@ -182,7 +182,7 @@ class LocationService : Service() {
 
     private fun createFloatingWindowListener() = object : FloatingWindowManager.FloatingWindowListener {
         override fun onDirection(auto: Boolean, angle: Double, r: Double) { movementController.processDirection(auto, angle, r) }
-        override fun onPositionSelected(wgsLng: Double, wgsLat: Double, alt: Double) { simulationController.setPositionWgs84(wgsLat, wgsLng, alt) }
+        override fun onPositionSelected(wgsLat: Double, wgsLng: Double, alt: Double) { simulationController.setPositionWgs84(wgsLat, wgsLng, alt) }  // ✅ 不再交换参数
         override fun onSpeedChanged(speedMs: Float) { movementController.setSpeed(speedMs) }
     }
 
