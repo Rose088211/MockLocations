@@ -73,6 +73,22 @@ class JoystickWindowController(
         Timber.d("JoystickWindowController destroyed")
     }
 
+    // ✅ 修复：重写 resetTheme()，重新读取主题颜色并更新所有视图
+    override fun resetTheme() {
+        if (!isInitialized || !isVisible) return
+        
+        // ✅ 重新读取主题颜色
+        uiBuilder.initColors()
+        
+        // ✅ 更新 ButtonView 颜色
+        buttonView?.setPrimaryColor(uiBuilder.primaryColor)
+        
+        // ⚠️ JoystickView 不支持动态换色，需要重建视图（暂时跳过）
+        // TODO: 未来可以为 JoystickView 添加 setPrimaryColor() 方法
+        
+        Timber.d("Joystick theme reset with new colors: primary=${uiBuilder.primaryColor}")
+    }
+
     fun onJoystickTypeChanged() {
         val spJoystickType = service.getSharedPreferences(PrefsConfig.SETTINGS, 0)
             .getInt("joystick_type", 0)

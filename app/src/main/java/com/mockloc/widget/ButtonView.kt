@@ -155,11 +155,27 @@ class ButtonView(context: Context) : LinearLayout(context) {
     /** 设置主题色（与摇杆主题色统一） */
     fun setPrimaryColor(color: Int) {
         themeColor = color
-        if (isLocked) {
-            btnLock.setColorFilter(color)
+        // ✅ 同时更新 iconColor（从主题资源重新读取）
+        val newIconColor = ContextCompat.getColor(context, R.color.on_surface)
+        
+        // ✅ 更新所有方向按钮的颜色
+        for (i in 0..7) {
+            buttons[i]?.let { btn ->
+                if (isLocked && activeDirection == i) {
+                    // 锁定的选中按钮用 themeColor
+                    btn.setColorFilter(themeColor)
+                } else {
+                    // 其他按钮用 iconColor
+                    btn.setColorFilter(newIconColor)
+                }
+            }
         }
-        if (activeDirection >= 0) {
-            buttons[activeDirection]?.setColorFilter(color)
+        
+        // ✅ 更新锁定按钮
+        if (isLocked) {
+            btnLock.setColorFilter(themeColor)
+        } else {
+            btnLock.setColorFilter(newIconColor)
         }
     }
 
