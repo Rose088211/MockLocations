@@ -180,11 +180,12 @@ class MapViewModel(application: Application, private val serviceConnector: Locat
                 Timber.d("恢复地图状态: $center, zoom=$zoom")
                 center
             } else {
+                // ✅ 修复：首次启动默认 zoom=15，符合设计要求
                 val chinaCenter = LatLng(35.8617, 104.1954)
                 _mapState.update { state ->
-                    state.copy(center = chinaCenter, zoom = 12f)
+                    state.copy(center = chinaCenter, zoom = 15f)
                 }
-                Timber.d("显示默认视图: 中国地图（城市级别，zoom=12）")
+                Timber.d("显示默认视图: 中国地图（zoom=15）")
                 chinaCenter
             }
         } catch (e: ClassCastException) {
@@ -197,18 +198,19 @@ class MapViewModel(application: Application, private val serviceConnector: Locat
                 .remove(PrefsConfig.MapState.KEY_MARKED_LNG)
                 .apply()
             
-            // 返回默认中国中心点
+            // ✅ 修复：返回默认中国中心点，zoom=15
             val chinaCenter = LatLng(35.8617, 104.1954)
             _mapState.update { state ->
-                state.copy(center = chinaCenter, zoom = 12f)
+                state.copy(center = chinaCenter, zoom = 15f)
             }
             chinaCenter
         } catch (e: Exception) {
             // ✅ 捕获其他异常，防止崩溃
             Timber.e(e, "恢复地图状态失败")
+            // ✅ 修复：返回默认中国中心点，zoom=15
             val chinaCenter = LatLng(35.8617, 104.1954)
             _mapState.update { state ->
-                state.copy(center = chinaCenter, zoom = 12f)
+                state.copy(center = chinaCenter, zoom = 15f)
             }
             chinaCenter
         }
