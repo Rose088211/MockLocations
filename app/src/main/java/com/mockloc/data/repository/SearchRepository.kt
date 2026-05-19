@@ -70,8 +70,9 @@ class SearchRepository(
         longitude: Double
     ): AppResult<Unit> {
         return safeCall {
-            val roundedLat = roundCoordinate(latitude)
-            val roundedLng = roundCoordinate(longitude)
+            // ✅ 统一 round 到 6 位精度（约 0.1 米）
+            val roundedLat = com.mockloc.util.roundCoordinate(latitude)
+            val roundedLng = com.mockloc.util.roundCoordinate(longitude)
 
             val existing = searchHistoryDao.findByCoordinates(roundedLat, roundedLng)
 
@@ -111,12 +112,4 @@ class SearchRepository(
         searchHistoryDao.clearAll()
     }
 
-    companion object {
-        /**
-         * 统一坐标精度为 6 位小数（约 0.1 米精度）
-         */
-        private fun roundCoordinate(value: Double): Double {
-            return Math.round(value * 1_000_000) / 1_000_000.0
-        }
-    }
 }
