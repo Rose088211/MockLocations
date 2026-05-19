@@ -40,18 +40,26 @@ class SimulationController(
         private const val DEFAULT_LOCATION_UPDATE_INTERVAL_MS = 100L
     }
 
+    private val loopLock = Any()  // ✅ 修复 R6：保护 moveJob 的 cancel+launch 原子性
+
+    /**
+     * 初始化位置更新循环
+     * ✅ 修复 R6：使用 synchronized 保护 cancel+launch 原子性，防止启动多个 job
+     */
     fun initLocationUpdateLoop() {
-        moveJob?.cancel()
-        moveJob = serviceScope.launch {
-            var loopCount = 0
-            while (isActive) {
-                loopCount++
-                val interval = prefs.getLong(PrefsConfig.Settings.KEY_LOCATION_UPDATE_INTERVAL, DEFAULT_LOCATION_UPDATE_INTERVAL_MS)
-                delay(interval)
-                if (isRunning) {
-                    positionInjector.setLocation(LocationManager.NETWORK_PROVIDER, Criteria.ACCURACY_COARSE)
-                    positionInjector.setLocation(LocationManager.GPS_PROVIDER, Criteria.ACCURACY_FINE)
-                    if (loopCount % 10 == 0) Timber.d("位置更新循环 #$loopCount: isRunning=$isRunning")
+        synchronized(loopLock) {
+            moveJob?.cancel()
+            moveJob = serviceScope.launch {
+                var loopCount = 0
+                while (isActive) {
+                    loopCount++
+                    val interval = prefs.getLong(PrefsConfig.Settings.KEY_LOCATION_UPDATE_INTERVAL, DEFAULT_LOCATION_UPDATE_INTERVAL_MS)
+                    delay(interval)
+                    if (isRunning) {
+                        positionInjector.setLocation(android.location.LocationManager.NETWORK_PROVIDER, android.location.Criteria.ACCURACY_COARSE)
+                        positionInjector.setLocation(android.location.LocationManager.GPS_PROVIDER, android.location.Criteria.ACCURACY_FINE)
+                        if (loopCount % 10 == 0) Timber.d("位置更新循环 #$loopCount: isRunning=$isRunning")
+                    }
                 }
             }
         }
@@ -95,7 +103,8 @@ class SimulationController(
                 isRunning = false
                 LocationService.setStaticRunning(false)
                 _simulationState.update { it.copy(isSimulating = false, isAutoMoving = false) }
-                moveJob?.cancel()
+                // ✅ 修复 R6：使用 synchronized 保护 moveJob.cancel()，与 initLocationUpdateLoop() 保持一致
+                synchronized(loopLock) { moveJob?.cancel() }
                 movementController.cancelAutoMove()
                 positionInjector.removeTestProviders()
                 onHideFloatingWindow()
@@ -163,7 +172,7 @@ class SimulationController(
 
     fun updateTargetLocation(latitude: Double, longitude: Double) = positionInjector.updatePosition(latitude, longitude)
 
-    fun cancelMoveJob() { moveJob?.cancel() }
+    fun cancelMoveJob() { synchronized(loopLock) { moveJob?.cancel() } }
 
     private fun saveLastLocation() {
         try {
