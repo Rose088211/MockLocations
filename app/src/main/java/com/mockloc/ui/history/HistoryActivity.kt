@@ -24,9 +24,11 @@ class HistoryActivity : AppCompatActivity() {
     private lateinit var searchAdapter: SearchHistoryAdapter
     
     // ✅ Phase 1: Repository 替代直接 DAO 访问
-    // ✅ Phase 2: 简化依赖获取，KoinJavaComponent.get() 本身已是懒加载
-    private val locationRepository = org.koin.java.KoinJavaComponent.get<LocationRepository>()
-    private val searchRepository = org.koin.java.KoinJavaComponent.get<SearchRepository>()
+    // ✅ Phase 2: 简化依赖获取，直接赋值（需要显式指定类型）
+    private val locationRepository: LocationRepository = 
+        org.koin.java.KoinJavaComponent.get(LocationRepository::class.java)
+    private val searchRepository: SearchRepository = 
+        org.koin.java.KoinJavaComponent.get(SearchRepository::class.java)
     
     // 当前选中的标签：0=位置记录, 1=搜索记录
     private var currentTab = 0
