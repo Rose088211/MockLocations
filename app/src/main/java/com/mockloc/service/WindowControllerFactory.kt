@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.WindowManager
 import com.mockloc.data.repository.LocationRepository
 import com.mockloc.data.repository.SearchRepository
+import org.koin.java.KoinJavaComponent
 import timber.log.Timber
 
 class WindowControllerFactory(
@@ -43,10 +44,8 @@ class WindowControllerFactory(
 
     fun createMapController(): MapWindowController? {
         return try {
-            val searchRepository = SearchRepository(
-                org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.SearchHistoryDao::class.java),
-                com.mockloc.data.search.PoiSearchHelper(service)
-            )
+            // ✅ 修复 DI：使用 Koin 已注册的 SearchRepository single，避免重复实例化
+            val searchRepository = KoinJavaComponent.get<SearchRepository>(SearchRepository::class.java)
 
             MapWindowController(
                 params = MapWindowControllerParams(
@@ -88,10 +87,8 @@ class WindowControllerFactory(
 
     fun createHistoryController(): HistoryWindowController? {
         return try {
-            val locationRepository = LocationRepository(
-                org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.HistoryLocationDao::class.java),
-                org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.FavoriteLocationDao::class.java)
-            )
+            // ✅ 修复 DI：使用 Koin 已注册的 LocationRepository single，避免重复实例化
+            val locationRepository = KoinJavaComponent.get<LocationRepository>(LocationRepository::class.java)
             HistoryWindowController(
                 context = themedContext,
                 service = service,

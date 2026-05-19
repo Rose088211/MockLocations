@@ -17,7 +17,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-class RouteViewModel(application: Application, private val serviceConnector: LocationServiceConnector) : ViewModel() {
+class RouteViewModel(
+    application: Application,
+    private val serviceConnector: LocationServiceConnector,
+    private val routeRepository: RouteRepository  // ✅ 修复 DI：通过构造函数注入 RouteRepository
+) : ViewModel() {
 
     data class RouteState(
         val isRouteMode: Boolean = false,
@@ -36,9 +40,8 @@ class RouteViewModel(application: Application, private val serviceConnector: Loc
     private val _routeState = MutableStateFlow(RouteState())
     val routeState: StateFlow<RouteState> = _routeState.asStateFlow()
 
-    private val routeRepository by lazy { RouteRepository(
-        org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.SavedRouteDao::class.java)
-    ) }
+    // ✅ 修复 DI：routeRepository 已通过构造函数注入，不再手动创建
+    // 之前 by lazy { RouteRepository(KoinJavaComponent.get(SavedRouteDao::class.java)) } 会创建重复实例
 
     init {
         viewModelScope.launch {

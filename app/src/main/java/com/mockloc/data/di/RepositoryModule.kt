@@ -27,6 +27,6 @@ val repositoryModule = module {
     viewModel { MainViewModel(get(), get(), get()) }
     viewModel { MapViewModel(get<android.app.Application>(), get()) }
     viewModel { SimulationViewModel(get<android.app.Application>(), get()) }
-    viewModel { RouteViewModel(get<android.app.Application>(), get()) }
+    viewModel { RouteViewModel(get<android.app.Application>(), get(), get()) }
     viewModel { SettingsViewModel(get()) }
 }

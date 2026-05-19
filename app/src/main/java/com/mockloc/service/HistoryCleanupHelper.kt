@@ -12,12 +12,8 @@ class HistoryCleanupHelper(
     private val serviceScope: CoroutineScope
 ) {
 
-    private val locationRepository by lazy {
-        com.mockloc.data.repository.LocationRepository(
-            org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.HistoryLocationDao::class.java),
-            org.koin.java.KoinJavaComponent.get(com.mockloc.data.db.FavoriteLocationDao::class.java)
-        )
-    }
+    // ✅ Phase 2: 简化依赖获取，KoinJavaComponent.get() 本身已是懒加载
+    private val locationRepository = org.koin.java.KoinJavaComponent.get<com.mockloc.data.repository.LocationRepository>()
 
     fun cleanupExpiredHistory() {
         val expiryDays = prefs.getInt(PrefsConfig.Settings.KEY_HISTORY_EXPIRY, 30)
