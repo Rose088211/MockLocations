@@ -153,66 +153,6 @@ object CrashHandler {
     }
     
     /**
-     * 安全执行代码块，捕获并处理异常
-     * 
-     * @param tag 日志标签
-     * @param errorMessage 错误提示消息
-     * @param showToast 是否显示Toast提示
-     * @param block 要执行的代码块
-     * @return 执行结果，如果发生异常则返回 null
-     */
-    fun <T> safeExecute(
-        tag: String = "SafeExecute",
-        errorMessage: String = "",
-        showToast: Boolean = false,
-        block: () -> T
-    ): T? {
-        return try {
-            block()
-        } catch (e: Exception) {
-            val msg = errorMessage.ifEmpty { appContext?.getString(R.string.crash_default_error) ?: "操作失败" }
-            Timber.e(e, "$tag: $msg")
-            if (showToast) {
-                appContext?.let {
-                    try {
-                        Toast.makeText(it, msg, Toast.LENGTH_SHORT).show()
-                    } catch (ex: Exception) {
-                        Timber.w(ex, "Failed to show safeExecute Toast")
-                    }
-                }
-            }
-            null
-        }
-    }
-    
-    /**
-     * 安全执行 suspend 函数
-     */
-    suspend fun <T> safeExecuteSuspend(
-        tag: String = "SafeExecute",
-        errorMessage: String = "",
-        showToast: Boolean = false,
-        block: suspend () -> T
-    ): T? {
-        return try {
-            block()
-        } catch (e: Exception) {
-            val msg = errorMessage.ifEmpty { appContext?.getString(R.string.crash_default_error) ?: "操作失败" }
-            Timber.e(e, "$tag: $msg")
-            if (showToast) {
-                appContext?.let {
-                    try {
-                        Toast.makeText(it, msg, Toast.LENGTH_SHORT).show()
-                    } catch (ex: Exception) {
-                        Timber.w(ex, "Failed to show safeExecuteSuspend Toast")
-                    }
-                }
-            }
-            null
-        }
-    }
-    
-    /**
      * 上报崩溃信息（预留接口）
      */
     private fun reportCrash(throwable: Throwable) {
