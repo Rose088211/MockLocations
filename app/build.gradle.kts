@@ -83,8 +83,10 @@ android {
             // ✅ 使用 Release 签名配置
             signingConfig = signingConfigs.getByName("release")
             
-            // ⚠️ 如果遇到文件锁定问题，可以临时禁用 Lint 检查
-            // lintOptions.isCheckReleaseBuilds = false
+            // ⚠️ 禁用 Lint 检查以避免 Metaspace 内存不足问题
+            lint {
+                checkReleaseBuilds = false
+            }
         }
         debug {
             isMinifyEnabled = false
