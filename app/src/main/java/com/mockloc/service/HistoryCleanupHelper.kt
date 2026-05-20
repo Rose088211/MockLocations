@@ -1,10 +1,12 @@
 package com.mockloc.service
 
 import android.content.SharedPreferences
+import com.mockloc.data.repository.LocationRepository
 import com.mockloc.util.PrefsConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.koin.java.KoinJavaComponent.get
 import timber.log.Timber
 
 class HistoryCleanupHelper(
@@ -13,8 +15,7 @@ class HistoryCleanupHelper(
 ) {
 
     // ✅ Phase 2: 简化依赖获取，直接赋值（需要显式指定类型）
-    private val locationRepository: com.mockloc.data.repository.LocationRepository = 
-        org.koin.java.KoinJavaComponent.get(com.mockloc.data.repository.LocationRepository::class.java)
+    private val locationRepository: LocationRepository = get(LocationRepository::class.java)
 
     fun cleanupExpiredHistory() {
         val expiryDays = prefs.getInt(PrefsConfig.Settings.KEY_HISTORY_EXPIRY, 30)

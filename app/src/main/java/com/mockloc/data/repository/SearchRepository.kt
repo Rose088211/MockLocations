@@ -5,6 +5,7 @@ import com.mockloc.core.common.safeCall
 import com.mockloc.data.db.SearchHistory
 import com.mockloc.data.db.SearchHistoryDao
 import com.mockloc.data.search.PoiSearchHelper
+import com.mockloc.util.roundCoordinate
 import timber.log.Timber
 
 /**
@@ -71,8 +72,8 @@ class SearchRepository(
     ): AppResult<Unit> {
         return safeCall {
             // ✅ 统一 round 到 6 位精度（约 0.1 米）
-            val roundedLat = com.mockloc.util.roundCoordinate(latitude)
-            val roundedLng = com.mockloc.util.roundCoordinate(longitude)
+            val roundedLat = roundCoordinate(latitude)
+            val roundedLng = roundCoordinate(longitude)
 
             val existing = searchHistoryDao.findByCoordinates(roundedLat, roundedLng)
 

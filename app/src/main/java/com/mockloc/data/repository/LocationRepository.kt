@@ -6,6 +6,7 @@ import com.mockloc.data.db.FavoriteLocation
 import com.mockloc.data.db.FavoriteLocationDao
 import com.mockloc.data.db.HistoryLocation
 import com.mockloc.data.db.HistoryLocationDao
+import com.mockloc.util.roundCoordinate
 import timber.log.Timber
 
 /**
@@ -46,15 +47,15 @@ class LocationRepository(
     suspend fun saveToHistory(name: String, address: String, latitude: Double, longitude: Double): AppResult<Int> {
         return safeCall {
             // ✅ 统一 round 到 6 位精度（约 0.1 米）
-            val roundedLat = com.mockloc.util.roundCoordinate(latitude)
-            val roundedLng = com.mockloc.util.roundCoordinate(longitude)
+            val roundedLat = roundCoordinate(latitude)
+            val roundedLng = roundCoordinate(longitude)
             
             val allRecords = historyDao.getAll()
 
             if (allRecords.isNotEmpty()) {
                 val lastRecord = allRecords.first()
-                val isSameLocation = com.mockloc.util.roundCoordinate(lastRecord.latitude) == roundedLat &&
-                        com.mockloc.util.roundCoordinate(lastRecord.longitude) == roundedLng
+                val isSameLocation = roundCoordinate(lastRecord.latitude) == roundedLat &&
+                        roundCoordinate(lastRecord.longitude) == roundedLng
 
                 if (isSameLocation) {
                     // 坐标相同：更新名称和地址，刷新时间戳
