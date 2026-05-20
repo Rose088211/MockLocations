@@ -7,6 +7,49 @@
 
 ---
 
+## [v1.7.0] - 2026-05-13
+
+### Added - 新增
+- **依赖注入统一**：
+  - Service 层全面使用 Koin 单例管理 Repository
+  - HistoryCleanupHelper: 使用 Koin 单例 LocationRepository
+  - WindowControllerFactory: 使用 Koin 单例 SearchRepository/LocationRepository
+  - RouteViewModel: 构造函数注入 RouteRepository
+  - HistoryActivity: 使用 Koin 单例 SearchRepository
+
+### Changed - 变更
+- **代码质量提升**：
+  - 消除 roundCoordinate() 重复实现（3处 → 1处）
+  - 删除未使用的 safeExecute() 和 safeExecuteSuspend()（60行）
+  - 简化 KoinJavaComponent 类型推断，直接赋值替代 by lazy
+  - 移除 LocationService 中未使用的 PoiSearchHelper
+
+### Fixed - 修复
+- **竞态条件修复**：
+  - SimulationController: moveJob.cancel() 添加 synchronized 保护
+  - 与 initLocationUpdateLoop() 和 cancelMoveJob() 保持一致
+  - 防止停止模拟时与新启动的 job 产生竞争
+- **类型推断修复**：
+  - 修正 KoinJavaComponent.get() 类型推断问题
+  - 添加显式类型注解，避免编译错误
+- **UI 优化**：
+  - 路线控制窗口：用按钮文本显示速度，替代 Toast
+  - 避免 Android 11+ 后台 Toast 限制导致的崩溃
+
+### Optimized - 优化
+- **性能提升**：
+  - 减少约 90 行冗余代码
+  - 确保全局只有一个 Repository 实例
+  - 防止 PoiSearchHelper 持有 Activity Context 导致内存泄漏
+  - 提升代码可测试性和可维护性
+
+### Technical Details - 技术细节
+- **关键修复**：依赖注入不一致、竞态条件、代码重复
+- **影响范围**：Repository 层、Service 层、UI 层、工具类
+- **用户体验**：更稳定的路线控制、更快的应用响应
+
+---
+
 ## [v1.6.3] - 2026-05-13
 
 ### Fixed - 修复

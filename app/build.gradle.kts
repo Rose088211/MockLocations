@@ -47,8 +47,8 @@ android {
         applicationId = "com.mockloc"
         minSdk = 29
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.6.1"  // 修复升级后仍弹出更新提示的问题
+        versionCode = 11
+        versionName = "1.7.0"  // 依赖注入优化 + 代码质量提升
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

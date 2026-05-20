@@ -1,11 +1,11 @@
 {
-  "versionCode": 10,
-  "versionName": "1.6.1",
-  "downloadUrl": "https://gitee.com/eizmme/MockLocations/releases/download/v1.6.1/app-release.apk",
-  "releaseNotes": "🎯 v1.6.1 修复更新\n\n🐛 Bug 修复\n• 修复从旧版本升级后仍弹出更新提示的问题\n• 优化 UpdateChecker 缓存机制，增加版本验证\n• 避免升级后在冷却期内重复显示更新对话框\n\n✨ 体验优化\n• 智能清理过期缓存，提升用户体验\n• 缓存解析失败时自动恢复，增强稳定性\n• 保持 1 小时检查频率控制，减少网络请求\n\n⚡ 技术改进\n• UpdateChecker 增加版本号对比逻辑\n• SharedPreferences 缓存管理更完善\n• 异常处理更健壮，避免崩溃风险",
+  "versionCode": 11,
+  "versionName": "1.7.0",
+  "downloadUrl": "https://gitee.com/eizmme/MockLocations/releases/download/v1.7.0/app-release.apk",
+  "releaseNotes": "🎯 v1.7.0 架构优化\n\n✨ 依赖注入优化\n• 统一 Service 层依赖注入，消除 Repository 重复实例化\n• HistoryCleanupHelper: 使用 Koin 单例 LocationRepository\n• WindowControllerFactory: 使用 Koin 单例 SearchRepository/LocationRepository\n• RouteViewModel: 构造函数注入 RouteRepository\n• HistoryActivity: 使用 Koin 单例 SearchRepository，避免内存泄漏\n\n🔧 代码质量提升\n• 消除 roundCoordinate() 重复实现（3处 → 1处）\n• 删除未使用的 safeExecute() 和 safeExecuteSuspend()（60行）\n• 修复 SimulationController 竞态条件（添加 synchronized 保护）\n• 简化 KoinJavaComponent 类型推断，直接赋值替代 by lazy\n\n🐛 Bug 修复\n• 修复 moveJob.cancel() 竞态条件，与 initLocationUpdateLoop() 保持一致\n• 修正 KoinJavaComponent.get() 类型推断问题，添加显式类型注解\n• 路线控制窗口：用按钮文本显示速度，替代 Toast（Android 11+ 后台限制）\n\n⚡ 性能优化\n• 减少约 90 行冗余代码\n• 确保全局只有一个 Repository 实例\n• 防止 PoiSearchHelper 持有 Activity Context 导致内存泄漏\n• 提升代码可测试性和可维护性",
   "forceUpdate": false,
   "minVersionCode": 1,
-  "fileSize": 72509497,
-  "md5": "39ADC672BB08CBF173DD5F9ABE29BA63",
-  "publishTime": "2026-05-13T00:00:00Z"
+  "fileSize": 0,
+  "md5": "",
+  "publishTime": "2026-05-13T12:00:00Z"
 }
