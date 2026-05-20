@@ -4,11 +4,14 @@ import kotlin.math.*
 
 /**
  * 坐标转换工具类
- * 支持WGS84、GCJ02、BD09三种坐标系互转
+ * 支持WGS84、GCJ02互转，以及GCJ02与BD09互转
  * 
  * WGS84: 国际标准坐标系，GPS原始坐标
  * GCJ02: 国测局坐标系，高德、腾讯地图使用
  * BD09: 百度坐标系，百度地图使用
+ * 
+ * 注意：BD09↔WGS84 的直接转换方法已移除（未使用），
+ * 如需可用 gcj02ToWgs84(bd09ToGcj02(...)) 两步完成。
  */
 object MapUtils {
     
@@ -16,22 +19,6 @@ object MapUtils {
     private const val A = 6378245.0
     private const val EE = 0.00669342162296594323
     private const val X_PI = PI * 3000.0 / 180.0
-    
-    /**
-     * BD09 转 WGS84
-     */
-    fun bd09ToWgs84(lng: Double, lat: Double): DoubleArray {
-        val gcj02 = bd09ToGcj02(lng, lat)
-        return gcj02ToWgs84(gcj02[0], gcj02[1])
-    }
-    
-    /**
-     * WGS84 转 BD09
-     */
-    fun wgs84ToBd09(lng: Double, lat: Double): DoubleArray {
-        val gcj02 = wgs84ToGcj02(lng, lat)
-        return gcj02ToBd09(gcj02[0], gcj02[1])
-    }
     
     /**
      * WGS84 转 GCJ02

@@ -30,14 +30,17 @@
         android:background="@color/divider" />
 
     <!-- 速度切换按钮 -->
-    <ImageButton
+    <TextView
         android:id="@+id/btn_speed"
         android:layout_width="40dp"
         android:layout_height="40dp"
+        android:gravity="center"
+        android:text="1x"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="@color/primary"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@drawable/ic_speed"
-        android:contentDescription="速度切换"
-        app:tint="@color/primary" />
+        android:contentDescription="速度切换" />
 
     <!-- 分隔线 -->
     <View

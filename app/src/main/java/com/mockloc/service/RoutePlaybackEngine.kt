@@ -65,7 +65,8 @@ class RoutePlaybackEngine(
     val state: StateFlow<RoutePlaybackState> = _state.asStateFlow()
 
     private val pointsLock = ReentrantLock()
-    private var routePoints: List<RoutePoint> = emptyList()
+    // ✅ 修复 R3：使用 MutableList 替代 List，避免 addPoint/removePointAt/insertPointAt 每次 O(n) 重建
+    private var routePoints: MutableList<RoutePoint> = mutableListOf()
     private var playbackJob: Job? = null
 
     private val baseIntervalMs = 100L  // 高频插值：100ms，确保每段路径平滑移动
@@ -73,13 +74,13 @@ class RoutePlaybackEngine(
 
     fun setRoute(points: List<RoutePoint>) {
         if (_state.value.isPlaying) stop()
-        pointsLock.withLock { routePoints = points }
+        pointsLock.withLock { routePoints = points.toMutableList() }
         _state.update { it.copy(totalPoints = points.size) }
         Timber.d("Route set: ${points.size} points")
     }
 
     fun addPoint(point: RoutePoint) {
-        pointsLock.withLock { routePoints = routePoints + point }
+        pointsLock.withLock { routePoints.add(point) }
         _state.update { it.copy(totalPoints = pointsLock.withLock { routePoints.size }) }
         Timber.d("Route point added: ${point.latLng}, total=${_state.value.totalPoints}")
     }
@@ -87,9 +88,7 @@ class RoutePlaybackEngine(
     fun removeLastPoint(): RoutePoint? {
         val removed = pointsLock.withLock {
             if (routePoints.isEmpty()) return null
-            val r = routePoints.last()
-            routePoints = routePoints.dropLast(1)
-            r
+            routePoints.removeLast()
         }
         _state.update { it.copy(totalPoints = pointsLock.withLock { routePoints.size }) }
         return removed
@@ -106,8 +105,7 @@ class RoutePlaybackEngine(
                 Timber.w("Invalid index: $index, size: ${routePoints.size}")
                 return@withLock null
             }
-            val removed = routePoints[index]
-            routePoints = routePoints.toMutableList().apply { removeAt(index) }
+            val removed = routePoints.removeAt(index)
             _state.update { it.copy(totalPoints = routePoints.size) }
             Timber.d("Route point removed at index: $index")
             removed
@@ -125,7 +123,7 @@ class RoutePlaybackEngine(
                 Timber.w("Invalid index: $index, size: ${routePoints.size}")
                 return
             }
-            routePoints = routePoints.toMutableList().apply { add(index, point) }
+            routePoints.add(index, point)
             _state.update { it.copy(totalPoints = routePoints.size) }
             Timber.d("Route point inserted at index: $index")
         }
@@ -133,7 +131,7 @@ class RoutePlaybackEngine(
 
     fun clearRoute() {
         stop()
-        pointsLock.withLock { routePoints = emptyList() }
+        pointsLock.withLock { routePoints.clear() }
         _state.value = RoutePlaybackState()
         Timber.d("Route cleared")
     }
@@ -141,7 +139,7 @@ class RoutePlaybackEngine(
     fun getPoints(): List<RoutePoint> = pointsLock.withLock { routePoints.toList() }
 
     fun play() {
-        val points = pointsLock.withLock { routePoints }
+        val points = pointsLock.withLock { routePoints.toList() }
         if (points.size < 2) {
             Timber.w("Need at least 2 points to play route")
             return
@@ -160,7 +158,7 @@ class RoutePlaybackEngine(
                 var isFirstLoop = true
                 var uiStepCounter = 0
                 do {
-                    val pts = pointsLock.withLock { routePoints }
+                    val pts = pointsLock.withLock { routePoints.toList() }
                     // ✅ 关键修复：只有第一圈才从 resumeIndex 开始，后续循环必须从 0 开始以实现真正的闭环
                     val startIndex = if (isFirstLoop) resumeIndex else 0
                     Timber.d("🎬 Starting loop from index: $startIndex (isFirstLoop=$isFirstLoop)")
@@ -286,6 +284,6 @@ class RoutePlaybackEngine(
 
     fun destroy() {
         stop()
-        pointsLock.withLock { routePoints = emptyList() }
+        pointsLock.withLock { routePoints.clear() }
     }
 }

@@ -13,7 +13,6 @@ import kotlinx.coroutines.sync.Mutex
 import com.mockloc.util.PrefsConfig
 import timber.log.Timber
 import com.mockloc.core.common.SimulationState
-import com.mockloc.data.search.PoiSearchHelper
 
 class LocationService : Service() {
 
@@ -67,8 +66,6 @@ class LocationService : Service() {
     @Volatile private var isCleaningUp = false
     private val binder = LocalBinder()
     private lateinit var prefs: SharedPreferences
-    private var poiSearchHelper: PoiSearchHelper? = null
-
     private lateinit var notificationManager: ServiceNotificationManager
     private lateinit var historyCleanup: HistoryCleanupHelper
     private lateinit var simulationController: SimulationController
@@ -138,7 +135,6 @@ class LocationService : Service() {
         positionInjector.updateAltitude(prefs.getFloat(PrefsConfig.Settings.KEY_ALTITUDE, 55.0f).toDouble())
         movementController = MovementController(positionInjector, prefs)
         movementController.applySpeedMode(prefs.getString(PrefsConfig.Settings.KEY_SPEED_MODE, "walk") ?: "walk")
-        poiSearchHelper = PoiSearchHelper(applicationContext)
 
         notificationManager = ServiceNotificationManager(this,
             onShowJoystick = { floatingWindowManager?.showJoystick(); isJoystickVisible = true },
@@ -247,7 +243,7 @@ class LocationService : Service() {
         positionInjector.removeTestProviders()
         notificationManager.unregisterNoteActionReceiver()
         prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
-        stopForeground(STOP_FOREGROUND_REMOVE); poiSearchHelper = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 

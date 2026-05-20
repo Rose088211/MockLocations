@@ -169,8 +169,9 @@ class RouteControlWindowController(
                 }
                 service.setRouteSpeedMultiplier(nextSpeed)
                 
-                // 显示 Toast 提示
-                android.widget.Toast.makeText(service, "速度: ${nextSpeed}x", android.widget.Toast.LENGTH_SHORT).show()
+                // ✅ 修复 Y16：用按钮文本显示速度，替代 Toast in Service
+                // Toast 在 Service 中可能崩溃（Android 11+ 后台 Toast 限制）
+                btnSpeed.text = "${nextSpeed}x"
             }
 
             // 停止
@@ -229,10 +230,12 @@ class RouteControlWindowController(
      * 更新播放/暂停按钮图标
      */
     private fun updatePlayPauseIcon() {
-        val isPlaying = service.getRoutePlaybackState().isPlaying
+        val state = service.getRoutePlaybackState()
         binding?.btnPlayPause?.setImageResource(
-            if (isPlaying) R.drawable.ic_stop else R.drawable.ic_play
+            if (state.isPlaying) R.drawable.ic_stop else R.drawable.ic_play
         )
+        // ✅ 同步速度文本（修复 Y16：替代 Toast，直接在按钮上显示速度）
+        binding?.btnSpeed?.text = "${state.speedMultiplier}x"
     }
     
     /**

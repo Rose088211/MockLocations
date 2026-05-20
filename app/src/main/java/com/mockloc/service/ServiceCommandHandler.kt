@@ -1,8 +1,6 @@
 package com.mockloc.service
 
 import android.content.Intent
-import android.location.Criteria
-import android.location.LocationManager
 import com.mockloc.util.MapUtils
 import timber.log.Timber
 
@@ -50,15 +48,21 @@ class ServiceCommandHandler(
             Timber.w("⚠️ Received isGcj02=false in ACTION_UPDATE, this should not happen from UI layer!")
         }
         
+        // ✅ 修复 Y15：统一走 SimulationController.setPositionWgs84() 路径
+        // 之前在 positionLock 外单独调用 setLocation()，与 initLocationUpdateLoop 竞态
+        // setPositionWgs84 内部持 positionLock，原子完成 updatePosition + setLocation
+        val wgsLat: Double
+        val wgsLng: Double
         if (isGcj02) {
             val wgs = MapUtils.gcj02ToWgs84(longitude, latitude)
-            simulationController.updateTargetLocation(wgs[1], wgs[0])
+            wgsLat = wgs[1]
+            wgsLng = wgs[0]
         } else {
-            simulationController.updateTargetLocation(latitude, longitude)
+            wgsLat = latitude
+            wgsLng = longitude
         }
-        try {
-            positionInjector.setLocation(LocationManager.NETWORK_PROVIDER, Criteria.ACCURACY_COARSE)
-            positionInjector.setLocation(LocationManager.GPS_PROVIDER, Criteria.ACCURACY_FINE)
-        } catch (e: Exception) { Timber.e(e, "Failed to inject location manually") }
+        val alt = intent.getDoubleExtra(LocationService.EXTRA_ALTITUDE, getAltitudeFromPrefs())
+        positionInjector.updateAltitude(alt)
+        simulationController.setPositionWgs84(wgsLat, wgsLng, alt)
     }
 }
