@@ -120,8 +120,8 @@
     <string name="settings_auto_start">开机自启</string>
     <string name="settings_auto_start_desc">开机后自动恢复上次模拟位置</string>
     <string name="settings_about">关于应用</string>
-    <string name="settings_about_desc">版本 1.6.1</string>
-    <string name="about_message" formatted="false">虚拟定位应用 v1.6.1
+    <string name="settings_about_desc">版本 1.7.0</string>
+    <string name="about_message" formatted="false">虚拟定位应用 v1.7.0
 
 基于 Kotlin + 高德地图 SDK 开发
 无需 ROOT 权限即可修改设备位置
@@ -137,6 +137,24 @@
 • 悬浮窗快速切换
 • 两步确认模式（App内）/ 一步直达（悬浮窗）
 • 路线模拟与循环播放
+
+v1.7.0 更新：
+• 依赖注入优化：统一 Service 层使用 Koin 单例管理 Repository
+• HistoryCleanupHelper: 使用 Koin 单例 LocationRepository
+• WindowControllerFactory: 使用 Koin 单例 SearchRepository/LocationRepository
+• RouteViewModel: 构造函数注入 RouteRepository
+• HistoryActivity: 使用 Koin 单例 SearchRepository，避免内存泄漏
+• 消除 roundCoordinate() 重复实现（3处 → 1处）
+• 删除未使用的 safeExecute() 和 safeExecuteSuspend()（60行）
+• 修复 SimulationController 竞态条件（添加 synchronized 保护）
+• 简化 KoinJavaComponent 类型推断，直接赋值替代 by lazy
+• 修复 moveJob.cancel() 竞态条件，与 initLocationUpdateLoop() 保持一致
+• 修正 KoinJavaComponent.get() 类型推断问题，添加显式类型注解
+• 路线控制窗口：用按钮文本显示速度，替代 Toast（Android 11+ 后台限制）
+• 减少约 90 行冗余代码
+• 确保全局只有一个 Repository 实例
+• 防止 PoiSearchHelper 持有 Activity Context 导致内存泄漏
+• 提升代码可测试性和可维护性
 
 v1.6.1 更新：
 • 修复从旧版本升级后仍弹出更新提示的问题
