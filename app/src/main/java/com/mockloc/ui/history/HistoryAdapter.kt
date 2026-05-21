@@ -39,6 +39,14 @@ class HistoryAdapter(
             val resources = binding.root.context.resources
             val theme = binding.root.context.theme
             
+            // ✅ 更新 MaterialCardView 背景色（不会自动跟随主题）
+            val surfaceVariantColor = resources.getColor(R.color.surface_variant, theme)
+            binding.root.setCardBackgroundColor(surfaceVariantColor)
+            
+            // ✅ 更新图标背景色
+            val primaryColor = resources.getColor(R.color.primary, theme)
+            (binding.root.getChildAt(0) as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(primaryColor)
+            
             binding.nameText.text = item.name
             binding.nameText.setTextColor(resources.getColor(R.color.text_primary, theme))
             
@@ -53,6 +61,10 @@ class HistoryAdapter(
                 lngDir
             )
             binding.coordsText.setTextColor(resources.getColor(R.color.text_hint, theme))
+            
+            // ✅ 更新删除按钮 tint 颜色
+            val errorColor = resources.getColor(R.color.error, theme)
+            binding.deleteBtn.setColorFilter(errorColor)
             
             binding.root.setOnClickListener {
                 onClick(item)

@@ -37,10 +37,22 @@ class SearchHistoryAdapter(
             val resources = binding.root.context.resources
             val theme = binding.root.context.theme
 
+            // ✅ 更新 MaterialCardView 背景色（不会自动跟随主题）
+            val surfaceVariantColor = resources.getColor(com.mockloc.R.color.surface_variant, theme)
+            binding.root.setCardBackgroundColor(surfaceVariantColor)
+            
+            // ✅ 更新图标背景色
+            val primaryColor = resources.getColor(com.mockloc.R.color.primary, theme)
+            (binding.root.getChildAt(0) as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(primaryColor)
+
             binding.keywordText.text = item.keyword
             binding.keywordText.setTextColor(resources.getColor(com.mockloc.R.color.text_primary, theme))
             binding.nameText.text = item.name
             binding.nameText.setTextColor(resources.getColor(com.mockloc.R.color.text_hint, theme))
+            
+            // ✅ 更新删除按钮 tint 颜色
+            val errorColor = resources.getColor(com.mockloc.R.color.error, theme)
+            binding.deleteBtn.setColorFilter(errorColor)
 
             binding.root.setOnClickListener {
                 onItemClick(item)
