@@ -53,11 +53,58 @@ class HistoryActivity : AppCompatActivity() {
         val isNight = (newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         Timber.d("HistoryActivity configuration changed: isNight=$isNight")
-        // ✅ 布局使用 @color 引用，系统自动更新，无需手动处理
         
-        // ✅ 强制刷新 RecyclerView，确保已可见的列表项也更新颜色
+        // ✅ 布局使用 @color 引用，系统自动更新大部分元素
+        // 但需要手动更新以下动态设置的元素：
+        
+        // 1. 强制刷新 RecyclerView，确保已可见的列表项也更新颜色
         binding.historyList.adapter?.notifyDataSetChanged()
-        Timber.d("HistoryActivity: forced RecyclerView refresh for theme change")
+        
+        // 2. 更新 Toolbar 标题和导航图标颜色（通过 titleTextAppearance 设置的可能不会自动更新）
+        val themedContext = com.mockloc.util.ThemeUtils.createThemedContext(this).first
+        val resources = themedContext.resources
+        val theme = themedContext.theme
+        val textPrimaryColor = resources.getColor(com.mockloc.R.color.text_primary, theme)
+        
+        binding.toolbar.setTitleTextColor(textPrimaryColor)
+        binding.toolbar.navigationIcon?.setTint(textPrimaryColor)
+        
+        // 3. 更新 ToggleGroup 按钮的文字颜色（MaterialButton 可能需要刷新）
+        for (i in 0 until binding.toggleGroup.childCount) {
+            val view = binding.toggleGroup.getChildAt(i)
+            if (view is com.google.android.material.button.MaterialButton) {
+                view.setTextColor(resources.getColor(com.mockloc.R.color.text_primary, theme))
+            }
+        }
+        
+        // 4. 更新空状态视图的颜色（虽然使用了 @color 引用，但确保一致性）
+        val textSecondaryColor = resources.getColor(com.mockloc.R.color.text_secondary, theme)
+        val textHintColor = resources.getColor(com.mockloc.R.color.text_hint, theme)
+        
+        // 位置记录空状态
+        binding.emptyStateLocation.findViewById<android.widget.ImageView>(com.mockloc.R.id.empty_state_location)?.let { iv ->
+            // ImageView tint 已通过 app:tint="@color/text_hint" 自动更新
+        }
+        binding.emptyStateLocation.findViewById<android.widget.TextView>(com.mockloc.R.id.empty_state_location)?.let { tv ->
+            // 第一个 TextView
+        }
+        
+        // 更简单的方式：遍历空状态的所有 TextView
+        listOf(binding.emptyStateLocation, binding.emptyStateSearch).forEach { emptyState ->
+            for (i in 0 until emptyState.childCount) {
+                val child = emptyState.getChildAt(i)
+                if (child is android.widget.TextView) {
+                    val textSizeSp = child.textSize / resources.displayMetrics.scaledDensity
+                    if (textSizeSp >= 16f) {
+                        child.setTextColor(textSecondaryColor)
+                    } else {
+                        child.setTextColor(textHintColor)
+                    }
+                }
+            }
+        }
+        
+        Timber.d("HistoryActivity: all elements updated for theme change")
     }
 
     private fun setupToolbar() {
