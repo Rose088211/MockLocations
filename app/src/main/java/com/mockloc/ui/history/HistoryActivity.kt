@@ -55,7 +55,6 @@ class HistoryActivity : AppCompatActivity() {
         Timber.d("HistoryActivity configuration changed: isNight=$isNight")
         
         // ✅ 关键修复1：重新创建 Adapter，确保 ViewHolder 使用新的 themedContext
-        // 原因：notifyDataSetChanged() 只会重新绑定数据，但 ViewHolder 的 context 仍是旧的
         recreateAdapters()
         
         // ✅ 关键修复2：使用 newConfig 创建 Context，才能获取新主题的颜色
@@ -64,12 +63,23 @@ class HistoryActivity : AppCompatActivity() {
         val resources = themedContext.resources
         val theme = themedContext.theme
         
-        // 3. 更新 Toolbar 标题和导航图标颜色
+        // 3. 更新背景色（参考 SettingsThemeHelper）
+        val backgroundColor = resources.getColor(com.mockloc.R.color.background, theme)
+        val appBarBackgroundColor = resources.getColor(com.mockloc.R.color.app_bar_background, theme)
+        binding.root.setBackgroundColor(backgroundColor)
+        binding.appBar.setBackgroundColor(appBarBackgroundColor)
+        
+        // 更新 NestedScrollView 内的 LinearLayout 背景
+        val nestedScrollView = binding.root.getChildAt(1) as? androidx.core.widget.NestedScrollView
+        val contentLayout = nestedScrollView?.getChildAt(0) as? android.widget.LinearLayout
+        contentLayout?.setBackgroundColor(backgroundColor)
+        
+        // 4. 更新 Toolbar 标题和导航图标颜色
         val textPrimaryColor = resources.getColor(com.mockloc.R.color.text_primary, theme)
         binding.toolbar.setTitleTextColor(textPrimaryColor)
         binding.toolbar.navigationIcon?.setTint(textPrimaryColor)
         
-        // 4. 更新 ToggleGroup 按钮的文字颜色
+        // 5. 更新 ToggleGroup 按钮的文字颜色
         for (i in 0 until binding.toggleGroup.childCount) {
             val view = binding.toggleGroup.getChildAt(i)
             if (view is com.google.android.material.button.MaterialButton) {
@@ -77,19 +87,25 @@ class HistoryActivity : AppCompatActivity() {
             }
         }
         
-        // 5. 更新空状态视图的颜色
+        // 6. 更新空状态视图的颜色和图标 tint
         val textSecondaryColor = resources.getColor(com.mockloc.R.color.text_secondary, theme)
         val textHintColor = resources.getColor(com.mockloc.R.color.text_hint, theme)
         
         listOf(binding.emptyStateLocation, binding.emptyStateSearch).forEach { emptyState ->
             for (i in 0 until emptyState.childCount) {
                 val child = emptyState.getChildAt(i)
-                if (child is android.widget.TextView) {
-                    val textSizeSp = child.textSize / resources.displayMetrics.scaledDensity
-                    if (textSizeSp >= 16f) {
-                        child.setTextColor(textSecondaryColor)
-                    } else {
-                        child.setTextColor(textHintColor)
+                when (child) {
+                    is android.widget.ImageView -> {
+                        // ✅ 更新 ImageView 的 tint 颜色
+                        child.setColorFilter(textHintColor)
+                    }
+                    is android.widget.TextView -> {
+                        val textSizeSp = child.textSize / resources.displayMetrics.scaledDensity
+                        if (textSizeSp >= 16f) {
+                            child.setTextColor(textSecondaryColor)
+                        } else {
+                            child.setTextColor(textHintColor)
+                        }
                     }
                 }
             }

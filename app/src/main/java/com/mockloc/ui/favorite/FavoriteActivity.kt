@@ -53,23 +53,40 @@ class FavoriteActivity : AppCompatActivity() {
         val resources = themedContext.resources
         val theme = themedContext.theme
         
-        // 3. 更新 Toolbar 标题和导航图标颜色
+        // 3. 更新背景色（参考 SettingsThemeHelper）
+        val backgroundColor = resources.getColor(com.mockloc.R.color.background, theme)
+        val appBarBackgroundColor = resources.getColor(com.mockloc.R.color.app_bar_background, theme)
+        binding.root.setBackgroundColor(backgroundColor)
+        binding.appBar.setBackgroundColor(appBarBackgroundColor)
+        
+        // 更新 NestedScrollView 内的 LinearLayout 背景
+        val nestedScrollView = binding.root.getChildAt(1) as? androidx.core.widget.NestedScrollView
+        val contentLayout = nestedScrollView?.getChildAt(0) as? android.widget.LinearLayout
+        contentLayout?.setBackgroundColor(backgroundColor)
+        
+        // 4. 更新 Toolbar 标题和导航图标颜色
         val textPrimaryColor = resources.getColor(com.mockloc.R.color.text_primary, theme)
         binding.toolbar.setTitleTextColor(textPrimaryColor)
         binding.toolbar.navigationIcon?.setTint(textPrimaryColor)
         
-        // 4. 更新空状态视图的颜色
+        // 5. 更新空状态视图的颜色和图标 tint
         val textSecondaryColor = resources.getColor(com.mockloc.R.color.text_secondary, theme)
         val textHintColor = resources.getColor(com.mockloc.R.color.text_hint, theme)
         
         for (i in 0 until binding.emptyState.childCount) {
             val child = binding.emptyState.getChildAt(i)
-            if (child is android.widget.TextView) {
-                val textSizeSp = child.textSize / resources.displayMetrics.scaledDensity
-                if (textSizeSp >= 16f) {
-                    child.setTextColor(textSecondaryColor)
-                } else {
-                    child.setTextColor(textHintColor)
+            when (child) {
+                is android.widget.ImageView -> {
+                    // ✅ 更新 ImageView 的 tint 颜色
+                    child.setColorFilter(textHintColor)
+                }
+                is android.widget.TextView -> {
+                    val textSizeSp = child.textSize / resources.displayMetrics.scaledDensity
+                    if (textSizeSp >= 16f) {
+                        child.setTextColor(textSecondaryColor)
+                    } else {
+                        child.setTextColor(textHintColor)
+                    }
                 }
             }
         }
