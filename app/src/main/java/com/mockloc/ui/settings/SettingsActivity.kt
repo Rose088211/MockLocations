@@ -262,6 +262,9 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        val isNight = (newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        Timber.d("SettingsActivity configuration changed: isNight=$isNight")
         SettingsThemeHelper.updateViewBackgrounds(this, binding, newConfig)
     }
 }

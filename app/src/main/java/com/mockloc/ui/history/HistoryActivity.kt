@@ -48,6 +48,14 @@ class HistoryActivity : AppCompatActivity() {
         loadData()
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val isNight = (newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        Timber.d("HistoryActivity configuration changed: isNight=$isNight")
+        // ✅ 布局使用 @color 引用，系统自动更新，无需手动处理
+    }
+
     private fun setupToolbar() {
         binding.toolbar.setNavigationOnClickListener {
             finish()
