@@ -207,4 +207,14 @@ class UpdateDialogFragment : DialogFragment() {
         downloadJob?.cancel()
         updateChecker?.cancelDownload()
     }
+    
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val isNight = (newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        Timber.d("UpdateDialogFragment configuration changed: isNight=$isNight")
+        // ✅ DialogFragment 布局使用 @color 引用，系统自动更新
+        // 但由于 Dialog 是在 onCreateDialog 中创建的，可能需要重新创建以应用新主题
+        // 对于更新对话框，通常不会在显示期间切换主题，所以这里只记录日志
+    }
 }

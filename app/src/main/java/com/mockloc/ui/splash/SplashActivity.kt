@@ -179,4 +179,14 @@ class SplashActivity : AppCompatActivity() {
         binding.tvAppName.alpha = 0f
         binding.tvSubtitle.alpha = 0f
     }
+    
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val isNight = (newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        Timber.d("SplashActivity configuration changed: isNight=$isNight")
+        // ✅ SplashActivity 布局使用 @color 引用，系统自动更新
+        // 由于显示时间很短（1.2秒），通常不会在显示期间切换主题
+        // 但为了完整性，添加日志记录
+    }
 }
