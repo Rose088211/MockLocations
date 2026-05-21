@@ -14,6 +14,12 @@ interface HistoryLocationDao {
     
     @Query("SELECT * FROM history_location ORDER BY timestamp DESC")
     suspend fun getAll(): List<HistoryLocation>
+
+    @Query("SELECT * FROM history_location ORDER BY timestamp DESC LIMIT 1")
+    suspend fun getLatest(): HistoryLocation?
+
+    @Query("SELECT COUNT(*) FROM history_location")
+    suspend fun getCount(): Int
     
     @Query("SELECT * FROM history_location WHERE name LIKE :keyword OR address LIKE :keyword ORDER BY timestamp DESC")
     suspend fun search(keyword: String): List<HistoryLocation>

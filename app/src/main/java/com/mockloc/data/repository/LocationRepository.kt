@@ -46,19 +46,16 @@ class LocationRepository(
      */
     suspend fun saveToHistory(name: String, address: String, latitude: Double, longitude: Double): AppResult<Int> {
         return safeCall {
-            // ✅ 统一 round 到 6 位精度（约 0.1 米）
             val roundedLat = roundCoordinate(latitude)
             val roundedLng = roundCoordinate(longitude)
-            
-            val allRecords = historyDao.getAll()
 
-            if (allRecords.isNotEmpty()) {
-                val lastRecord = allRecords.first()
+            val lastRecord = historyDao.getLatest()
+
+            if (lastRecord != null) {
                 val isSameLocation = roundCoordinate(lastRecord.latitude) == roundedLat &&
                         roundCoordinate(lastRecord.longitude) == roundedLng
 
                 if (isSameLocation) {
-                    // 坐标相同：更新名称和地址，刷新时间戳
                     val updatedRecord = lastRecord.copy(
                         name = name,
                         address = address,
@@ -67,32 +64,29 @@ class LocationRepository(
                     historyDao.update(updatedRecord)
                     Timber.d("Updated existing history record: $name")
                 } else {
-                    // 坐标不同：插入新记录（使用 rounded 值）
                     val historyLocation = HistoryLocation(
                         name = name,
                         address = address,
-                        latitude = roundedLat,   // ✅ 使用 6 位精度
-                        longitude = roundedLng   // ✅ 使用 6 位精度
+                        latitude = roundedLat,
+                        longitude = roundedLng
                     )
                     historyDao.insert(historyLocation)
                     Timber.d("Inserted new history record: $name")
                 }
             } else {
-                // 无记录：直接插入（使用 rounded 值）
                 val historyLocation = HistoryLocation(
                     name = name,
                     address = address,
-                    latitude = roundedLat,   // ✅ 使用 6 位精度
-                    longitude = roundedLng   // ✅ 使用 6 位精度
+                    latitude = roundedLat,
+                    longitude = roundedLng
                 )
                 historyDao.insert(historyLocation)
                 Timber.d("Inserted first history record: $name")
             }
 
-            // 清理保留最近100条
             historyDao.keepRecentRecords(100)
 
-            historyDao.getAll().size
+            historyDao.getCount()
         }
     }
 

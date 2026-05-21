@@ -13,7 +13,7 @@ import timber.log.Timber
 class FloatingSearchDelegate(
     private val context: Context,
     private val searchRepository: SearchRepository,
-    private val textPrimary: Int,
+    private var textPrimary: Int,
     private val getSearchCenter: () -> Pair<Double, Double>?,
     private val onResultSelected: (lat: Double, lng: Double) -> Unit
 ) {
@@ -33,6 +33,10 @@ class FloatingSearchDelegate(
         this.searchEditText = searchEditText
         this.searchScroll = searchScroll
         this.searchList = searchList
+    }
+
+    fun updateColors(textPrimary: Int) {
+        this.textPrimary = textPrimary
     }
 
     fun searchPoi(query: String) {

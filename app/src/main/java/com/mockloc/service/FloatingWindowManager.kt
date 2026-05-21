@@ -48,18 +48,54 @@ class FloatingWindowManager(
     private var routeControlController: RouteControlWindowController? = null
 
     private var sharedMapStateJob: Job? = null
-    // ✅ 修复 H4：改为可空类型，避免 UninitializedPropertyAccessException
     private var controllerFactory: WindowControllerFactory? = null
 
     interface FloatingWindowListener {
         fun onDirection(auto: Boolean, angle: Double, r: Double)
-        fun onPositionSelected(wgsLat: Double, wgsLng: Double, alt: Double)  // ✅ 统一为 (lat, lng, alt)
+        fun onPositionSelected(wgsLat: Double, wgsLng: Double, alt: Double)
         fun onSpeedChanged(speedMs: Float)
     }
 
     private var listener: FloatingWindowListener? = null
 
     fun setListener(l: FloatingWindowListener?) { listener = l }
+
+    private fun ensureControllerFactory() {
+        if (controllerFactory == null) {
+            controllerFactory = WindowControllerFactory(
+                themedContext = themedContext,
+                service = service,
+                serviceScope = serviceScope,
+                windowManager = windowManager,
+                windowParams = windowParams,
+                switchToJoystick = { switchToJoystick() },
+                switchToHistory = { switchToHistory() },
+                switchToMap = { switchToMap() },
+                onPositionSelected = { lat, lng, alt -> listener?.onPositionSelected(lat, lng, alt) }
+            )
+        }
+    }
+
+    private fun createControllerIfNeeded(windowType: WindowType): WindowController? {
+        val existing = getController(windowType)
+        if (existing != null) return existing
+
+        ensureControllerFactory()
+        return when (windowType) {
+            WindowType.JOYSTICK -> controllerFactory?.createJoystickController(
+                onDirectionChanged = { auto, angle, r -> listener?.onDirection(auto, angle, r) }
+            )?.also { joystickController = it }
+            WindowType.MAP -> controllerFactory?.createMapController()?.also {
+                mapController = it
+                startSharedMapStateListener()
+            }
+            WindowType.HISTORY -> controllerFactory?.createHistoryController()?.also { historyController = it }
+            WindowType.ROUTE_CONTROL -> RouteControlWindowController(themedContext, service, windowManager, windowParams).also {
+                it.initialize()
+                routeControlController = it
+            }
+        }
+    }
 
     private fun initializeControllers() {
         if (joystickController != null) return
@@ -74,7 +110,7 @@ class FloatingWindowManager(
                 switchToJoystick = { switchToJoystick() },
                 switchToHistory = { switchToHistory() },
                 switchToMap = { switchToMap() },
-                onPositionSelected = { lat, lng, alt -> listener?.onPositionSelected(lat, lng, alt) }  // ✅ 不再交换参数
+                onPositionSelected = { lat, lng, alt -> listener?.onPositionSelected(lat, lng, alt) }
             )
 
             joystickController = controllerFactory?.createJoystickController(
@@ -91,7 +127,6 @@ class FloatingWindowManager(
             startSharedMapStateListener()
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize window controllers")
-            // ✅ 修复 H4：异常时显式置为 null
             controllerFactory = null
             joystickController = null
             mapController = null
@@ -125,20 +160,20 @@ class FloatingWindowManager(
         currentWindowType = windowType
 
         try {
-            val controller = getController(windowType)
+            var controller = getController(windowType)
             if (controller == null) {
-                Timber.d("Controller not initialized, initializing...")
                 initializeControllers()
-                val newController = getController(windowType)
-                if (newController == null) {
-                    Timber.e("Failed to initialize controllers for $windowType")
-                    stateMachine.transitionToHidden()
-                    return
-                }
-                viewHelper.showControllerView(newController, windowType, getAllControllers()) { stateMachine.completeTransition(it) }
-            } else {
-                viewHelper.showControllerView(controller, windowType, getAllControllers()) { stateMachine.completeTransition(it) }
+                controller = getController(windowType)
             }
+            if (controller == null) {
+                controller = createControllerIfNeeded(windowType)
+            }
+            if (controller == null) {
+                Timber.e("Failed to initialize controllers for $windowType")
+                stateMachine.transitionToHidden()
+                return
+            }
+            viewHelper.showControllerView(controller, windowType, getAllControllers()) { stateMachine.completeTransition(it) }
         } catch (e: Exception) {
             Timber.e(e, "Error showing window $windowType")
             stateMachine.transitionToHidden()
@@ -209,6 +244,7 @@ class FloatingWindowManager(
         mapController = null
         historyController = null
         routeControlController = null
+        controllerFactory = null
         listener = null
         Timber.d("FloatingWindowManager destroyed successfully")
     }
@@ -227,7 +263,59 @@ class FloatingWindowManager(
         Timber.d("Theme changed (night=$isNight), updating floating views...")
         try {
             updateThemedContext()
-            listOfNotNull(joystickController, mapController, historyController, routeControlController).forEach { it.resetTheme() }
+            controllerFactory = null
+
+            joystickController?.let {
+                if (it.isVisible) {
+                    it.resetTheme(themedContext)
+                } else {
+                    it.destroy()
+                    joystickController = null
+                }
+            }
+
+            mapController?.let {
+                if (it.isVisible) {
+                    it.resetTheme(themedContext)
+                } else {
+                    it.destroy()
+                    mapController = null
+                }
+            }
+
+            historyController?.let {
+                if (it.isVisible) {
+                    val scrollState = it.saveScrollState()
+                    it.rootView?.let { v -> viewHelper.removeViewSafeImmediate(v) }
+                    it.destroy()
+                    historyController = null
+                    val newController = createControllerIfNeeded(WindowType.HISTORY)
+                    if (newController != null) {
+                        viewHelper.showControllerView(newController, WindowType.HISTORY, getAllControllers()) { type -> stateMachine.completeTransition(type) }
+                        if (newController is HistoryWindowController) {
+                            newController.restoreScrollState(scrollState)
+                        }
+                    }
+                } else {
+                    it.destroy()
+                    historyController = null
+                }
+            }
+
+            routeControlController?.let {
+                if (it.isVisible) {
+                    it.rootView?.let { v -> viewHelper.removeViewSafeImmediate(v) }
+                    it.destroy()
+                    routeControlController = null
+                    val newController = createControllerIfNeeded(WindowType.ROUTE_CONTROL)
+                    if (newController != null) {
+                        viewHelper.showControllerView(newController, WindowType.ROUTE_CONTROL, getAllControllers()) { type -> stateMachine.completeTransition(type) }
+                    }
+                } else {
+                    it.destroy()
+                    routeControlController = null
+                }
+            }
         } catch (e: Exception) {
             Timber.e(e, "Failed to sync theme")
         } finally {

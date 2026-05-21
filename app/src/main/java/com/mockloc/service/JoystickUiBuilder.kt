@@ -23,14 +23,45 @@ class JoystickUiBuilder(
         private set
     var divider: Int = 0
         private set
+    var themedContext: Context = context
+        private set
 
-    fun initColors() {
-        val themedContext = com.mockloc.util.ThemeUtils.createThemedContext(context).first
+    private var btnMove: ImageButton? = null
+    private var btnHistory: ImageButton? = null
+    private var btnMap: ImageButton? = null
+    private var btnWalk: ImageButton? = null
+    private var btnRun: ImageButton? = null
+    private var btnBike: ImageButton? = null
+
+    fun initColors(externalThemedContext: Context? = null) {
+        themedContext = externalThemedContext ?: com.mockloc.util.ThemeUtils.createThemedContext(context).first
         primaryColor = androidx.core.content.ContextCompat.getColor(themedContext, R.color.primary)
         textSecondary = androidx.core.content.ContextCompat.getColor(themedContext, R.color.text_secondary)
         surface = androidx.core.content.ContextCompat.getColor(themedContext, R.color.surface)
         surfaceVariant = androidx.core.content.ContextCompat.getColor(themedContext, R.color.surface_variant)
         divider = androidx.core.content.ContextCompat.getColor(themedContext, R.color.divider)
+    }
+
+    fun updateViewColors() {
+        val allBtns = listOfNotNull(btnMove, btnHistory, btnMap, btnWalk, btnRun, btnBike)
+        allBtns.forEach { btn ->
+            btn.background = makeCircleBgSelector()
+        }
+        btnMove?.setColorFilter(primaryColor)
+        btnHistory?.setColorFilter(textSecondary)
+        btnMap?.setColorFilter(textSecondary)
+        val speedBtns = listOfNotNull(btnWalk, btnRun, btnBike)
+        val savedMode = context.getSharedPreferences(PrefsConfig.SETTINGS, Context.MODE_PRIVATE)
+            .getString("speed_mode", "walk") ?: "walk"
+        speedBtns.forEach { btn ->
+            val mode = when (btn) {
+                btnWalk -> "walk"
+                btnRun -> "run"
+                btnBike -> "bike"
+                else -> ""
+            }
+            btn.setColorFilter(if (mode == savedMode) primaryColor else textSecondary)
+        }
     }
 
     fun createTopRow(
@@ -45,9 +76,9 @@ class JoystickUiBuilder(
             gravity = Gravity.CENTER
         }
 
-        val btnMove = makeCircleBtn(R.drawable.ic_move, "移动").apply { setColorFilter(primaryColor) }
-        val btnHistory = makeCircleBtn(R.drawable.ic_history, "历史")
-        val btnMap = makeCircleBtn(R.drawable.ic_map, "地图")
+        btnMove = makeCircleBtn(R.drawable.ic_move, "移动").apply { setColorFilter(primaryColor) }
+        btnHistory = makeCircleBtn(R.drawable.ic_history, "历史")
+        btnMap = makeCircleBtn(R.drawable.ic_map, "地图")
 
         topRow.addView(btnMove, LinearLayout.LayoutParams(ctrlBtnSize, ctrlBtnSize))
         topRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
@@ -55,9 +86,9 @@ class JoystickUiBuilder(
         topRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         topRow.addView(btnMap, LinearLayout.LayoutParams(ctrlBtnSize, ctrlBtnSize))
 
-        btnMove.setOnClickListener { }
-        btnHistory.setOnClickListener { onSwitchToHistory() }
-        btnMap.setOnClickListener { onSwitchToMap() }
+        btnMove?.setOnClickListener { }
+        btnHistory?.setOnClickListener { onSwitchToHistory() }
+        btnMap?.setOnClickListener { onSwitchToMap() }
 
         return topRow
     }
@@ -70,9 +101,9 @@ class JoystickUiBuilder(
             gravity = Gravity.CENTER
         }
 
-        val btnWalk = makeCircleBtn(R.drawable.ic_walk, "步行").apply { setColorFilter(primaryColor) }
-        val btnRun = makeCircleBtn(R.drawable.ic_run, "跑步")
-        val btnBike = makeCircleBtn(R.drawable.ic_bike, "骑行")
+        btnWalk = makeCircleBtn(R.drawable.ic_walk, "步行").apply { setColorFilter(primaryColor) }
+        btnRun = makeCircleBtn(R.drawable.ic_run, "跑步")
+        btnBike = makeCircleBtn(R.drawable.ic_bike, "骑行")
 
         bottomRow.addView(btnWalk, LinearLayout.LayoutParams(speedBtnSize, speedBtnSize))
         bottomRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
@@ -81,20 +112,20 @@ class JoystickUiBuilder(
         bottomRow.addView(btnBike, LinearLayout.LayoutParams(speedBtnSize, speedBtnSize))
 
         val speedBtns = listOf(btnWalk, btnRun, btnBike)
-        fun selectSpeedBtn(selected: ImageButton) {
-            speedBtns.forEach { it.setColorFilter(textSecondary) }
-            selected.setColorFilter(primaryColor)
+        fun selectSpeedBtn(selected: ImageButton?) {
+            speedBtns.forEach { it?.setColorFilter(textSecondary) }
+            selected?.setColorFilter(primaryColor)
         }
 
-        btnWalk.setOnClickListener {
+        btnWalk?.setOnClickListener {
             selectSpeedBtn(btnWalk)
             service.setSpeedMode("walk")
         }
-        btnRun.setOnClickListener {
+        btnRun?.setOnClickListener {
             selectSpeedBtn(btnRun)
             service.setSpeedMode("run")
         }
-        btnBike.setOnClickListener {
+        btnBike?.setOnClickListener {
             selectSpeedBtn(btnBike)
             service.setSpeedMode("bike")
         }

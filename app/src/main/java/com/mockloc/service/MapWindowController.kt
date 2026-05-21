@@ -203,6 +203,22 @@ class MapWindowController(
         )
     }
 
+    override fun resetTheme(newThemedContext: Context) {
+        if (!isInitialized || !isVisible) return
+
+        isNightMode = (newThemedContext.resources.configuration.uiMode
+                and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                ) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+        themedContext = newThemedContext
+        val newColors = initColors()
+        uiInitializer.updateColors(newThemedContext, newColors)
+        searchDelegate.updateColors(newColors.textPrimary)
+        updateMapTypeForNightMode()
+
+        Timber.d("MapWindowController theme reset: isNightMode=$isNightMode")
+    }
+
     private fun updateMapTypeForNightMode() {
         val prefs = context.getSharedPreferences(PrefsConfig.SETTINGS, Context.MODE_PRIVATE)
         val nightType = prefs.getInt("map_type_night", AMap.MAP_TYPE_NIGHT)

@@ -131,6 +131,15 @@ class LocationService : Service() {
         super.onCreate()
         prefs = getSharedPreferences(PrefsConfig.SETTINGS, Context.MODE_PRIVATE)
 
+        // ✅ 注册配置变更监听器，以便在主题切换时同步悬浮窗
+        registerComponentCallbacks(object : android.content.ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+                Timber.d("LocationService: configuration changed, syncing theme")
+                floatingWindowManager?.syncMapWithSystemTheme()
+            }
+            override fun onLowMemory() {}
+        })
+
         positionInjector = PositionInjector(getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager)
         positionInjector.updateAltitude(prefs.getFloat(PrefsConfig.Settings.KEY_ALTITUDE, 55.0f).toDouble())
         movementController = MovementController(positionInjector, prefs)
@@ -227,23 +236,18 @@ class LocationService : Service() {
         super.onTaskRemoved(rootIntent)
     }
 
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
-        super.onConfigurationChanged(newConfig)
-        floatingWindowManager?.syncMapWithSystemTheme()
-    }
-
     override fun onDestroy() {
-        simulationController.isRunning = false; setStaticRunning(false)
-        _simulationState.update { SimulationState() }
-        simulationController.cancelMoveJob(); serviceScope.cancel()
-        movementController.shutdown()
-        floatingWindowManager?.setListener(null); floatingWindowManager?.destroy()
+        runCatching { simulationController.isRunning = false; setStaticRunning(false) }
+        runCatching { _simulationState.update { SimulationState() } }
+        runCatching { simulationController.cancelMoveJob(); serviceScope.cancel() }
+        runCatching { movementController.shutdown() }
+        runCatching { floatingWindowManager?.setListener(null); floatingWindowManager?.destroy() }
         isJoystickVisible = false; floatingWindowManager = null
-        routePlaybackEngine?.destroy(); routePlaybackEngine = null; routePlaybackEngineRef.value = null
-        positionInjector.removeTestProviders()
-        notificationManager.unregisterNoteActionReceiver()
-        prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        runCatching { routePlaybackEngine?.destroy(); routePlaybackEngine = null; routePlaybackEngineRef.value = null }
+        runCatching { positionInjector.removeTestProviders() }
+        runCatching { notificationManager.unregisterNoteActionReceiver() }
+        runCatching { prefs.unregisterOnSharedPreferenceChangeListener(prefsListener) }
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         super.onDestroy()
     }
 

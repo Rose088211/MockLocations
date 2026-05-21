@@ -93,14 +93,15 @@
             android:name=".ui.history.HistoryActivity"
             android:exported="false"
             android:label="@string/history_title"
-            android:parentActivityName=".ui.main.MainActivity" />
+            android:parentActivityName=".ui.main.MainActivity"
+            android:configChanges="uiMode" />
 
-        <!-- 收藏Activity -->
         <activity
             android:name=".ui.favorite.FavoriteActivity"
             android:exported="false"
             android:label="@string/favorite_title"
-            android:parentActivityName=".ui.main.MainActivity" />
+            android:parentActivityName=".ui.main.MainActivity"
+            android:configChanges="uiMode" />
 
         <!-- 设置Activity -->
         <activity
@@ -115,7 +116,8 @@
             android:name=".ui.permission.PermissionGuideActivity"
             android:exported="false"
             android:label="权限设置"
-            android:parentActivityName=".ui.main.MainActivity" />
+            android:parentActivityName=".ui.main.MainActivity"
+            android:configChanges="uiMode" />
 
         <!-- 定位服务 -->
         <service

@@ -24,8 +24,8 @@ import timber.log.Timber
 
 class MapUiInitializer(
     private val context: Context,
-    private val themedContext: Context,
-    private val uiColors: MapUiColors,
+    private var themedContext: Context,
+    private var uiColors: MapUiColors,
     private val searchDelegate: FloatingSearchDelegate
 ) {
     var searchEditText: EditText? = null
@@ -33,6 +33,8 @@ class MapUiInitializer(
     var btnClose: ImageButton? = null
         private set
     var btnGo: ImageButton? = null
+        private set
+    var btnBack: ImageButton? = null
         private set
     var searchScroll: ScrollView? = null
         private set
@@ -42,6 +44,7 @@ class MapUiInitializer(
         private set
     var mapView: MapView? = null
         private set
+    var aMap: AMap? = null
 
     @SuppressLint("ClickableViewAccessibility")
     fun createLayout(
@@ -83,7 +86,7 @@ class MapUiInitializer(
         }
         mapFrame.addView(mapView)
 
-        val btnBack = ImageButton(context).apply {
+        btnBack = ImageButton(context).apply {
             setImageResource(R.drawable.ic_home_position)
             background = null
             setColorFilter(uiColors.primaryColor)
@@ -98,7 +101,7 @@ class MapUiInitializer(
                 shape = android.graphics.drawable.GradientDrawable.OVAL
                 setColor(uiColors.primaryColor)
             }
-            setColorFilter(ContextCompat.getColor(context, R.color.on_primary))
+            setColorFilter(ContextCompat.getColor(themedContext, R.color.on_primary))
             contentDescription = "确定选点"
             elevation = dp(8).toFloat()
             layoutParams = FrameLayout.LayoutParams(dp(48), dp(48)).apply {
@@ -113,7 +116,7 @@ class MapUiInitializer(
 
         setupSearchBarListeners(windowManager, windowParams, onSearchFocusEnabled, onSearchFocusDisabled, onSearchPoi)
         btnClose?.setOnClickListener { onCloseClick() }
-        btnBack.setOnClickListener { onBtnBackClick() }
+        btnBack?.setOnClickListener { onBtnBackClick() }
         btnGo?.setOnClickListener { onBtnGoClick() }
 
         containerView = container
@@ -121,6 +124,60 @@ class MapUiInitializer(
         val et = searchEditText; val scroll = searchScroll; val list = searchList
         if (et != null && scroll != null && list != null) {
             searchDelegate.bindViews(et, scroll, list)
+        }
+    }
+
+    fun updateColors(newThemedContext: Context, newColors: MapUiColors) {
+        themedContext = newThemedContext
+        uiColors = newColors
+
+        val density = context.resources.displayMetrics.density
+        val dp = { v: Int -> (v * density).toInt() }
+
+        (containerView as? DragLinearLayout)?.background?.let { bg ->
+            if (bg is android.graphics.drawable.GradientDrawable) {
+                bg.setColor(uiColors.surface)
+                bg.setStroke(dp(3), uiColors.divider)
+            }
+        }
+
+        searchEditText?.apply {
+            setTextColor(uiColors.textPrimary)
+            setHintTextColor(uiColors.textHint)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                setColor(uiColors.surfaceVariant)
+                cornerRadius = 8f * density
+                setStroke(dp(1), uiColors.divider)
+            }
+            val searchIcon = ContextCompat.getDrawable(context, R.drawable.ic_search)
+            searchIcon?.setBounds(0, 0, dp(16), dp(16))
+            setCompoundDrawables(searchIcon, null, null, null)
+        }
+
+        btnClose?.setColorFilter(uiColors.textSecondary)
+        btnBack?.setColorFilter(uiColors.primaryColor)
+
+        btnGo?.apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(uiColors.primaryColor)
+            }
+            setColorFilter(ContextCompat.getColor(newThemedContext, R.color.on_primary))
+        }
+
+        searchScroll?.background?.let { bg ->
+            if (bg is android.graphics.drawable.GradientDrawable) {
+                bg.setColor(uiColors.surface)
+            }
+        }
+
+        aMap?.myLocationStyle = MyLocationStyle().apply {
+            myLocationType(MyLocationStyle.LOCATION_TYPE_LOCATION_ROTATE_NO_CENTER)
+            showMyLocation(true)
+            strokeColor(ContextCompat.getColor(themedContext, R.color.primary))
+            radiusFillColor(ContextCompat.getColor(themedContext, R.color.location_accuracy_fill))
+            strokeWidth(2f)
         }
     }
 
@@ -179,13 +236,14 @@ class MapUiInitializer(
 
     fun setupMap(
         aMap: AMap,
-        mapDelegate: MapUtils,  // ✅ 使用重命名后的类
+        mapDelegate: MapUtils,
         isNightMode: Boolean,
         locationHelper: FloatingLocationHelper,
         onMarkMapPoint: (com.amap.api.maps.model.LatLng) -> Unit,
         onMarkerDragEnd: () -> Unit,
         onRestoreMapState: () -> Unit
     ) {
+        this.aMap = aMap
         mapView?.onCreate(null)
 
         aMap.apply {
@@ -198,8 +256,8 @@ class MapUiInitializer(
             myLocationStyle = MyLocationStyle().apply {
                 myLocationType(MyLocationStyle.LOCATION_TYPE_LOCATION_ROTATE_NO_CENTER)
                 showMyLocation(true)
-                strokeColor(ContextCompat.getColor(context, R.color.primary))
-                radiusFillColor(ContextCompat.getColor(context, R.color.location_accuracy_fill))
+                strokeColor(ContextCompat.getColor(themedContext, R.color.primary))
+                radiusFillColor(ContextCompat.getColor(themedContext, R.color.location_accuracy_fill))
                 strokeWidth(2f)
             }
             isMyLocationEnabled = true

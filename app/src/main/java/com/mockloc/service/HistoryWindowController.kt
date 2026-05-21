@@ -1,5 +1,6 @@
 package com.mockloc.service
 
+import android.os.Parcelable
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.View
@@ -44,6 +45,8 @@ class HistoryWindowController(
     private var adapter: FloatingHistoryAdapter? = null
 
     private var allRecords: List<HistoryLocation> = emptyList()
+
+    private var pendingScrollState: Parcelable? = null
 
     private lateinit var themedContext: Context
 
@@ -166,10 +169,21 @@ class HistoryWindowController(
                 allRecords = locationRepository.getAllHistory()
                 withContext(Dispatchers.Main) {
                     showHistoryList(allRecords)
+                    pendingScrollState?.let { state ->
+                        recyclerView?.layoutManager?.onRestoreInstanceState(state)
+                        pendingScrollState = null
+                    }
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load history records")
             }
         }
+    }
+
+    fun saveScrollState(): Parcelable? = recyclerView?.layoutManager?.onSaveInstanceState()
+
+    fun restoreScrollState(state: Parcelable?) {
+        state ?: return
+        pendingScrollState = state
     }
 }

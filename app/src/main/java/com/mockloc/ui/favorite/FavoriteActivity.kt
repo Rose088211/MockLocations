@@ -9,6 +9,7 @@ import com.mockloc.data.db.FavoriteLocation
 import com.mockloc.data.repository.FavoriteRepository
 import com.mockloc.databinding.ActivityFavoriteBinding
 import kotlinx.coroutines.launch
+import org.koin.java.KoinJavaComponent.get
 import timber.log.Timber
 
 /**
@@ -20,9 +21,7 @@ class FavoriteActivity : AppCompatActivity() {
     private lateinit var adapter: FavoriteAdapter
 
     // ✅ Phase 1: Repository 替代直接 DAO 访问
-    private val favoriteRepository: FavoriteRepository by lazy {
-        org.koin.java.KoinJavaComponent.get(FavoriteRepository::class.java)
-    }
+    private val favoriteRepository: FavoriteRepository = get(FavoriteRepository::class.java)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

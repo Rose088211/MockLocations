@@ -127,24 +127,6 @@ class RouteControlWindowController(
         Timber.d("Route control window controller destroyed")
     }
 
-    /**
-     * ✅ 更新主题（非接口方法，手动调用）
-     */
-    fun updateTheme(isNightMode: Boolean) {
-        // 主题切换时重新创建视图以应用新主题
-        if (isInitialized && isVisible) {
-            hide()
-            // 重置初始化状态，下次 show() 时会重新 inflate
-            isInitialized = false
-            rootView = null
-            binding = null
-            show()
-        }
-    }
-
-    /**
-     * 设置按钮点击事件
-     */
     private fun setupClickListeners() {
         binding?.apply {
             // 播放/暂停

@@ -55,8 +55,9 @@ class JoystickView @JvmOverloads constructor(
 
     // ==================== 锁定图标 ====================
     private var rockerBitmap: Bitmap? = null
-    private var isAuto = true  // 默认锁定模式
-    private var isClick = false  // 是否为单击（没有MOVE过）
+    private var isAuto = true
+    private var isClick = false
+    private var themedContext: Context = context
 
     // ==================== 方向回调 ====================
     private var onMoveListener: ((auto: Boolean, angle: Double, r: Double) -> Unit)? = null
@@ -90,6 +91,21 @@ class JoystickView @JvmOverloads constructor(
         }
     }
 
+    fun updateColors(newContext: Context) {
+        themedContext = newContext
+        outerCirclePaint.color = ContextCompat.getColor(themedContext, R.color.joystick_base)
+        outerCirclePaint.alpha = 180
+        innerCirclePaint.color = ContextCompat.getColor(themedContext, R.color.joystick_stick_start)
+        innerCirclePaint.alpha = 180
+        val color = if (isAuto) {
+            ContextCompat.getColor(themedContext, R.color.joystick_stick_start)
+        } else {
+            ContextCompat.getColor(themedContext, R.color.on_surface_variant)
+        }
+        iconPaint.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
+        invalidate()
+    }
+
     private fun loadLockIcon() {
         val resId = if (isAuto) R.drawable.ic_lock_close else R.drawable.ic_lock_open
         val bitmap = getBitmapFromDrawable(resId)
@@ -104,9 +120,9 @@ class JoystickView @JvmOverloads constructor(
         }
         // 锁定=主题色，解锁=灰色（与 ButtonView 统一）
         val color = if (isAuto) {
-            ContextCompat.getColor(context, R.color.joystick_stick_start)
+            ContextCompat.getColor(themedContext, R.color.joystick_stick_start)
         } else {
-            ContextCompat.getColor(context, R.color.on_surface_variant)
+            ContextCompat.getColor(themedContext, R.color.on_surface_variant)
         }
         iconPaint.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
     }

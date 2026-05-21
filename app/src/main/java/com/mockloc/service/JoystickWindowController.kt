@@ -32,6 +32,7 @@ class JoystickWindowController(
     private var joystickView: JoystickView? = null
     private var buttonView: ButtonView? = null
     private var joystickArea: FrameLayout? = null
+    private var container: DragLinearLayout? = null
 
     private val uiBuilder = JoystickUiBuilder(context, service)
 
@@ -67,25 +68,32 @@ class JoystickWindowController(
         joystickView = null
         buttonView = null
         joystickArea = null
+        container = null
         rootView = null
         isInitialized = false
         isVisible = false
         Timber.d("JoystickWindowController destroyed")
     }
 
-    // ✅ 修复：重写 resetTheme()，重新读取主题颜色并更新所有视图
-    override fun resetTheme() {
+    override fun resetTheme(newThemedContext: Context) {
         if (!isInitialized || !isVisible) return
-        
-        // ✅ 重新读取主题颜色
-        uiBuilder.initColors()
-        
-        // ✅ 更新 ButtonView 颜色
-        buttonView?.setPrimaryColor(uiBuilder.primaryColor)
-        
-        // ⚠️ JoystickView 不支持动态换色，需要重建视图（暂时跳过）
-        // TODO: 未来可以为 JoystickView 添加 setPrimaryColor() 方法
-        
+
+        uiBuilder.initColors(newThemedContext)
+
+        container?.background?.let { bg ->
+            if (bg is android.graphics.drawable.GradientDrawable) {
+                val density = context.resources.displayMetrics.density
+                bg.setColor(uiBuilder.surface)
+                bg.setStroke((1 * density + 0.5f).toInt(), uiBuilder.divider)
+            }
+        }
+
+        uiBuilder.updateViewColors()
+
+        joystickView?.updateColors(newThemedContext)
+
+        buttonView?.updateColors(uiBuilder.primaryColor, newThemedContext)
+
         Timber.d("Joystick theme reset with new colors: primary=${uiBuilder.primaryColor}")
     }
 
@@ -111,7 +119,7 @@ class JoystickWindowController(
         val density = context.resources.displayMetrics.density
         val dp = { v: Int -> (v * density).toInt() }
 
-        val container = DragLinearLayout(context).apply {
+        container = DragLinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             val bg = android.graphics.drawable.GradientDrawable().apply {
@@ -125,21 +133,21 @@ class JoystickWindowController(
         }
 
         val topRow = uiBuilder.createTopRow(dp, onSwitchToHistory, onSwitchToMap)
-        container.addView(topRow)
+        container!!.addView(topRow)
 
         joystickArea = createJoystickArea(dp)
-        container.addView(joystickArea)
+        container!!.addView(joystickArea)
 
-        container.dragExcludeView = joystickArea
+        container!!.dragExcludeView = joystickArea
 
         val bottomRow = uiBuilder.createBottomRow(dp)
-        container.addView(bottomRow)
+        container!!.addView(bottomRow)
 
         rootView = container
     }
 
     private fun createJoystickArea(dp: (Int) -> Int): FrameLayout {
-        val joystickArea = FrameLayout(context).apply {
+        val area = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -160,7 +168,7 @@ class JoystickWindowController(
         }
 
         buttonView = ButtonView(context).apply {
-            setPrimaryColor(uiBuilder.primaryColor)
+            updateColors(uiBuilder.primaryColor, uiBuilder.themedContext)
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -173,8 +181,8 @@ class JoystickWindowController(
 
         updateJoystickVisibility(spJoystickType)
 
-        joystickArea.addView(joystickView)
-        joystickArea.addView(buttonView)
+        area.addView(joystickView)
+        area.addView(buttonView)
 
         joystickView?.setOnMoveListener { auto, angle, r ->
             onDirectionChanged(auto, angle, r)
@@ -186,7 +194,7 @@ class JoystickWindowController(
             }
         }
 
-        return joystickArea
+        return area
     }
 
     fun getJoystickView(): JoystickView? = joystickView

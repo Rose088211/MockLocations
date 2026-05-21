@@ -1,5 +1,6 @@
 package com.mockloc.service
 
+import android.content.Context
 import android.view.View
 import android.view.WindowManager
 import timber.log.Timber
@@ -48,8 +49,9 @@ interface WindowController {
 
     val windowType: WindowType
 
-    fun resetTheme() {
+    fun resetTheme(newThemedContext: Context) {
         if (isInitialized && isVisible) {
+            Timber.w("${this::class.simpleName} uses default resetTheme() (hide+show), theme change may not take effect. Consider overriding resetTheme().")
             hide()
             show()
         }

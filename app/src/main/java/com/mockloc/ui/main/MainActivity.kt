@@ -38,7 +38,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        Timber.d("MainActivity configuration changed: isNight=${(newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES}")
+        val isNight = (newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        Timber.d("MainActivity configuration changed: isNight=$isNight")
+        
+        // ✅ 通知 MainFragment 主题已变更
+        supportFragmentManager.findFragmentByTag("main_fragment")?.let { fragment ->
+            if (fragment is com.mockloc.ui.main.MainFragment) {
+                fragment.onConfigurationChanged(newConfig)
+            }
+        }
     }
 
     override fun onStart() {

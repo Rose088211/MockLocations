@@ -37,7 +37,7 @@ class ButtonView(context: Context) : LinearLayout(context) {
     private val btnSize = dp(32)
     // 从主题资源获取颜色，支持深色模式
     private var themeColor = ContextCompat.getColor(context, R.color.joystick_button_theme)
-    private val iconColor = ContextCompat.getColor(context, R.color.on_surface)
+    private var iconColor = ContextCompat.getColor(context, R.color.on_surface)
 
     private lateinit var btnLock: ImageButton
     private val buttons = arrayOfNulls<ImageButton>(8)
@@ -152,30 +152,22 @@ class ButtonView(context: Context) : LinearLayout(context) {
         activeDirection = -1
     }
 
-    /** 设置主题色（与摇杆主题色统一） */
-    fun setPrimaryColor(color: Int) {
-        themeColor = color
-        // ✅ 同时更新 iconColor（从主题资源重新读取）
-        val newIconColor = ContextCompat.getColor(context, R.color.on_surface)
-        
-        // ✅ 更新所有方向按钮的颜色
+    fun updateColors(primaryColor: Int, themedContext: Context) {
+        themeColor = primaryColor
+        iconColor = ContextCompat.getColor(themedContext, R.color.on_surface)
         for (i in 0..7) {
             buttons[i]?.let { btn ->
                 if (isLocked && activeDirection == i) {
-                    // 锁定的选中按钮用 themeColor
                     btn.setColorFilter(themeColor)
                 } else {
-                    // 其他按钮用 iconColor
-                    btn.setColorFilter(newIconColor)
+                    btn.setColorFilter(iconColor)
                 }
             }
         }
-        
-        // ✅ 更新锁定按钮
         if (isLocked) {
             btnLock.setColorFilter(themeColor)
         } else {
-            btnLock.setColorFilter(newIconColor)
+            btnLock.setColorFilter(iconColor)
         }
     }
 
