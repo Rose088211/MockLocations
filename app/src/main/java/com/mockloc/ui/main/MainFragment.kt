@@ -247,6 +247,8 @@ class MainFragment : Fragment() {
 
             if (::aMap.isInitialized) {
                 val themedContext = com.mockloc.util.ThemeUtils.createThemedContext(requireContext()).first
+                val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                Timber.d("onResume: updating theme, isNight=$isNight")
                 themeDelegate.handleThemeUpdate(aMap, themedContext)
             }
         }

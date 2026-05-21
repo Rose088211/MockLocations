@@ -13,14 +13,16 @@ class ThemeStyleHelper(
     private val binding: FragmentMainBinding
 ) {
 
-    private var isNightMode = false
+    // ✅ 移除私有状态，每次从 themedContext 实时读取
+    // 避免与 ThemeDelegate 的状态不同步
 
     fun updateViewBackgrounds(themedContext: Context) {
         try {
             val resources = themedContext.resources
             val theme = themedContext.theme
 
-            isNightMode = (resources.configuration.uiMode
+            // ✅ 实时读取当前主题状态，不依赖缓存
+            val isNightMode = (resources.configuration.uiMode
                 and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
             val surfaceColor = resources.getColor(R.color.surface, theme)

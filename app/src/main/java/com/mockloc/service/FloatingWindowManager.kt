@@ -256,12 +256,21 @@ class FloatingWindowManager(
             Timber.w("Theme sync already in progress, skipping...")
             return
         }
+        
+        // ✅ 实时读取系统主题，不依赖缓存的 isNightMode
         val isNight = (service.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        if (isNightMode == isNight) return
+        
+        if (isNightMode == isNight) {
+            Timber.d("Theme unchanged (night=$isNight), skip sync")
+            return
+        }
+        
+        Timber.d("Theme changed: ${if (isNightMode) "NIGHT" else "DAY"} → ${if (isNight) "NIGHT" else "DAY"}")
         isNightMode = isNight
         isSyncingTheme = true
-        Timber.d("Theme changed (night=$isNight), updating floating views...")
+        
         try {
+            // ✅ 先更新 themedContext，再重置控制器主题
             updateThemedContext()
             controllerFactory = null
 
@@ -324,7 +333,9 @@ class FloatingWindowManager(
     }
 
     private fun updateThemedContext() {
-        themedContext = com.mockloc.util.ThemeUtils.createThemedContext(service).also { isNightMode = it.second }.first
+        // ✅ 只更新 themedContext，isNightMode 已在 syncMapWithSystemTheme 中更新
+        themedContext = com.mockloc.util.ThemeUtils.createThemedContext(service).first
+        Timber.d("themedContext updated, isNightMode=$isNightMode")
     }
 
     fun isMapWindowVisible(): Boolean = stateMachine.isShowing(WindowType.MAP)
