@@ -34,16 +34,18 @@ class SearchHistoryAdapter(
             onItemClick: (SearchHistoryItem) -> Unit,
             onDeleteClick: (SearchHistoryItem) -> Unit
         ) {
-            // 显示关键词和地点名称
+            val resources = binding.root.context.resources
+            val theme = binding.root.context.theme
+
             binding.keywordText.text = item.keyword
+            binding.keywordText.setTextColor(resources.getColor(com.mockloc.R.color.text_primary, theme))
             binding.nameText.text = item.name
-            
-            // 点击事件
+            binding.nameText.setTextColor(resources.getColor(com.mockloc.R.color.text_hint, theme))
+
             binding.root.setOnClickListener {
                 onItemClick(item)
             }
-            
-            // 删除按钮
+
             binding.deleteBtn.setOnClickListener {
                 onDeleteClick(item)
             }

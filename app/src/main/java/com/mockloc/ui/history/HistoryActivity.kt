@@ -54,6 +54,10 @@ class HistoryActivity : AppCompatActivity() {
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         Timber.d("HistoryActivity configuration changed: isNight=$isNight")
         // ✅ 布局使用 @color 引用，系统自动更新，无需手动处理
+        
+        // ✅ 强制刷新 RecyclerView，确保已可见的列表项也更新颜色
+        binding.historyList.adapter?.notifyDataSetChanged()
+        Timber.d("HistoryActivity: forced RecyclerView refresh for theme change")
     }
 
     private fun setupToolbar() {
