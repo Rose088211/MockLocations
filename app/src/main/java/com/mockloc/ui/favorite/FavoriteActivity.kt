@@ -44,18 +44,17 @@ class FavoriteActivity : AppCompatActivity() {
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         Timber.d("FavoriteActivity configuration changed: isNight=$isNight")
         
-        // ✅ 布局使用 @color 引用，系统自动更新大部分元素
-        // 但需要手动更新以下动态设置的元素：
+        // ✅ 关键修复：使用 newConfig 创建 Context，才能获取新主题的颜色
+        val newConfigContext = createConfigurationContext(newConfig)
+        val (themedContext, _) = com.mockloc.util.ThemeUtils.createThemedContext(newConfigContext)
+        val resources = themedContext.resources
+        val theme = themedContext.theme
         
-        // 1. 强制刷新 RecyclerView，确保已可见的列表项也更新颜色
+        // 1. 强制刷新 RecyclerView
         binding.favoriteList.adapter?.notifyDataSetChanged()
         
         // 2. 更新 Toolbar 标题和导航图标颜色
-        val themedContext = com.mockloc.util.ThemeUtils.createThemedContext(this).first
-        val resources = themedContext.resources
-        val theme = themedContext.theme
         val textPrimaryColor = resources.getColor(com.mockloc.R.color.text_primary, theme)
-        
         binding.toolbar.setTitleTextColor(textPrimaryColor)
         binding.toolbar.navigationIcon?.setTint(textPrimaryColor)
         
@@ -63,7 +62,6 @@ class FavoriteActivity : AppCompatActivity() {
         val textSecondaryColor = resources.getColor(com.mockloc.R.color.text_secondary, theme)
         val textHintColor = resources.getColor(com.mockloc.R.color.text_hint, theme)
         
-        // 遍历空状态的所有 TextView
         for (i in 0 until binding.emptyState.childCount) {
             val child = binding.emptyState.getChildAt(i)
             if (child is android.widget.TextView) {
