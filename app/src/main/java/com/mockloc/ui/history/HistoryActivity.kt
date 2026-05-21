@@ -79,11 +79,25 @@ class HistoryActivity : AppCompatActivity() {
         binding.toolbar.setTitleTextColor(textPrimaryColor)
         binding.toolbar.navigationIcon?.setTint(textPrimaryColor)
         
-        // 5. 更新 ToggleGroup 按钮的文字颜色
+        // 5. 更新 ToggleGroup 按钮的完整样式（文字、边框、背景）
+        val outlineColor = resources.getColor(com.mockloc.R.color.outline, theme)
+        val surfaceVariantColor = resources.getColor(com.mockloc.R.color.surface_variant, theme)
+        val primaryColor = resources.getColor(com.mockloc.R.color.primary, theme)
+        
         for (i in 0 until binding.toggleGroup.childCount) {
             val view = binding.toggleGroup.getChildAt(i)
             if (view is com.google.android.material.button.MaterialButton) {
-                view.setTextColor(resources.getColor(com.mockloc.R.color.text_primary, theme))
+                // ✅ 更新文字颜色
+                view.setTextColor(textPrimaryColor)
+                
+                // ✅ 更新边框颜色（OutlinedButton 的关键属性）
+                view.strokeColor = android.content.res.ColorStateList.valueOf(outlineColor)
+                
+                // ✅ 更新背景色（选中态和未选中态可能需要不同处理）
+                // OutlinedButton 默认背景透明，但需要确保
+                view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                
+                Timber.d("ToggleGroup button ${i} updated: textColor, strokeColor, backgroundColor")
             }
         }
         
