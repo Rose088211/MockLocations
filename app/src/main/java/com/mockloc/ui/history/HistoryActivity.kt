@@ -82,22 +82,28 @@ class HistoryActivity : AppCompatActivity() {
         // 5. 更新 ToggleGroup 按钮的完整样式（文字、边框、背景）
         val outlineColor = resources.getColor(com.mockloc.R.color.outline, theme)
         val surfaceVariantColor = resources.getColor(com.mockloc.R.color.surface_variant, theme)
-        val primaryColor = resources.getColor(com.mockloc.R.color.primary, theme)
+        val primaryContainerColor = resources.getColor(com.mockloc.R.color.primary_container, theme)
+        val onPrimaryContainerColor = resources.getColor(com.mockloc.R.color.on_primary_container, theme)
         
         for (i in 0 until binding.toggleGroup.childCount) {
             val view = binding.toggleGroup.getChildAt(i)
             if (view is com.google.android.material.button.MaterialButton) {
-                // ✅ 更新文字颜色
-                view.setTextColor(textPrimaryColor)
+                // ✅ 检查是否是选中状态
+                val isChecked = binding.toggleGroup.checkedButtonId == view.id
                 
-                // ✅ 更新边框颜色（OutlinedButton 的关键属性）
-                view.strokeColor = android.content.res.ColorStateList.valueOf(outlineColor)
-                
-                // ✅ 更新背景色（选中态和未选中态可能需要不同处理）
-                // OutlinedButton 默认背景透明，但需要确保
-                view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                
-                Timber.d("ToggleGroup button ${i} updated: textColor, strokeColor, backgroundColor")
+                if (isChecked) {
+                    // ✅ 选中态：使用 primary_container 背景 + on_primary_container 文字
+                    view.setBackgroundColor(primaryContainerColor)
+                    view.setTextColor(onPrimaryContainerColor)
+                    view.strokeColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+                    Timber.d("ToggleGroup button ${i} (CHECKED): bg=$primaryContainerColor, text=$onPrimaryContainerColor")
+                } else {
+                    // ✅ 未选中态：透明背景 + outline 边框 + text_primary 文字
+                    view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    view.setTextColor(textPrimaryColor)
+                    view.strokeColor = android.content.res.ColorStateList.valueOf(outlineColor)
+                    Timber.d("ToggleGroup button ${i} (UNCHECKED): bg=transparent, stroke=$outlineColor, text=$textPrimaryColor")
+                }
             }
         }
         
