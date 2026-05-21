@@ -54,21 +54,22 @@ class HistoryActivity : AppCompatActivity() {
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         Timber.d("HistoryActivity configuration changed: isNight=$isNight")
         
-        // ✅ 关键修复：使用 newConfig 创建 Context，才能获取新主题的颜色
+        // ✅ 关键修复1：重新创建 Adapter，确保 ViewHolder 使用新的 themedContext
+        // 原因：notifyDataSetChanged() 只会重新绑定数据，但 ViewHolder 的 context 仍是旧的
+        recreateAdapters()
+        
+        // ✅ 关键修复2：使用 newConfig 创建 Context，才能获取新主题的颜色
         val newConfigContext = createConfigurationContext(newConfig)
         val (themedContext, _) = com.mockloc.util.ThemeUtils.createThemedContext(newConfigContext)
         val resources = themedContext.resources
         val theme = themedContext.theme
         
-        // 1. 强制刷新 RecyclerView，确保已可见的列表项也更新颜色
-        binding.historyList.adapter?.notifyDataSetChanged()
-        
-        // 2. 更新 Toolbar 标题和导航图标颜色
+        // 3. 更新 Toolbar 标题和导航图标颜色
         val textPrimaryColor = resources.getColor(com.mockloc.R.color.text_primary, theme)
         binding.toolbar.setTitleTextColor(textPrimaryColor)
         binding.toolbar.navigationIcon?.setTint(textPrimaryColor)
         
-        // 3. 更新 ToggleGroup 按钮的文字颜色
+        // 4. 更新 ToggleGroup 按钮的文字颜色
         for (i in 0 until binding.toggleGroup.childCount) {
             val view = binding.toggleGroup.getChildAt(i)
             if (view is com.google.android.material.button.MaterialButton) {
@@ -76,7 +77,7 @@ class HistoryActivity : AppCompatActivity() {
             }
         }
         
-        // 4. 更新空状态视图的颜色
+        // 5. 更新空状态视图的颜色
         val textSecondaryColor = resources.getColor(com.mockloc.R.color.text_secondary, theme)
         val textHintColor = resources.getColor(com.mockloc.R.color.text_hint, theme)
         
@@ -95,6 +96,60 @@ class HistoryActivity : AppCompatActivity() {
         }
         
         Timber.d("HistoryActivity: all elements updated for theme change")
+    }
+    
+    /**
+     * ✅ 重新创建 Adapter，确保新的 ViewHolder 使用最新的 themedContext
+     * 这是解决 RecyclerView 主题切换问题的根本方案
+     */
+    private fun recreateAdapters() {
+        // 保存当前数据
+        val currentLocationItems = locationAdapter.currentList.toList()
+        val currentSearchItems = searchAdapter.currentList.toList()
+        
+        // 重新创建 Adapter（会使用新的 Activity context）
+        locationAdapter = HistoryAdapter(
+            onItemClick = { item ->
+                Timber.d("Location history item clicked: ${item.name}")
+                val resultIntent = android.content.Intent().apply {
+                    putExtra("latitude", item.latitude)
+                    putExtra("longitude", item.longitude)
+                    putExtra("name", item.name)
+                }
+                setResult(RESULT_OK, resultIntent)
+                finish()
+            },
+            onDeleteClick = { item ->
+                showDeleteLocationDialog(item)
+            }
+        )
+        
+        searchAdapter = SearchHistoryAdapter(
+            onItemClick = { item ->
+                Timber.d("Search history item clicked: ${item.name}")
+                val resultIntent = android.content.Intent().apply {
+                    putExtra("latitude", item.latitude)
+                    putExtra("longitude", item.longitude)
+                    putExtra("name", item.name)
+                }
+                setResult(RESULT_OK, resultIntent)
+                finish()
+            },
+            onDeleteClick = { item ->
+                showDeleteSearchDialog(item)
+            }
+        )
+        
+        // ✅ 关键：根据当前选中的 Tab 重新设置正确的 Adapter
+        if (currentTab == 0) {
+            binding.historyList.adapter = locationAdapter
+            locationAdapter.submitList(currentLocationItems)
+        } else {
+            binding.historyList.adapter = searchAdapter
+            searchAdapter.submitList(currentSearchItems)
+        }
+        
+        Timber.d("Adapters recreated with new context, currentTab=$currentTab")
     }
 
     private fun setupToolbar() {

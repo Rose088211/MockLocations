@@ -44,21 +44,21 @@ class FavoriteActivity : AppCompatActivity() {
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         Timber.d("FavoriteActivity configuration changed: isNight=$isNight")
         
-        // ✅ 关键修复：使用 newConfig 创建 Context，才能获取新主题的颜色
+        // ✅ 关键修复1：重新创建 Adapter，确保 ViewHolder 使用新的 themedContext
+        recreateAdapter()
+        
+        // ✅ 关键修复2：使用 newConfig 创建 Context，才能获取新主题的颜色
         val newConfigContext = createConfigurationContext(newConfig)
         val (themedContext, _) = com.mockloc.util.ThemeUtils.createThemedContext(newConfigContext)
         val resources = themedContext.resources
         val theme = themedContext.theme
         
-        // 1. 强制刷新 RecyclerView
-        binding.favoriteList.adapter?.notifyDataSetChanged()
-        
-        // 2. 更新 Toolbar 标题和导航图标颜色
+        // 3. 更新 Toolbar 标题和导航图标颜色
         val textPrimaryColor = resources.getColor(com.mockloc.R.color.text_primary, theme)
         binding.toolbar.setTitleTextColor(textPrimaryColor)
         binding.toolbar.navigationIcon?.setTint(textPrimaryColor)
         
-        // 3. 更新空状态视图的颜色
+        // 4. 更新空状态视图的颜色
         val textSecondaryColor = resources.getColor(com.mockloc.R.color.text_secondary, theme)
         val textHintColor = resources.getColor(com.mockloc.R.color.text_hint, theme)
         
@@ -75,6 +75,39 @@ class FavoriteActivity : AppCompatActivity() {
         }
         
         Timber.d("FavoriteActivity: all elements updated for theme change")
+    }
+    
+    /**
+     * ✅ 重新创建 Adapter，确保新的 ViewHolder 使用最新的 themedContext
+     */
+    private fun recreateAdapter() {
+        // 保存当前数据
+        val currentItems = adapter.currentList.toList()
+        
+        // 重新创建 Adapter
+        adapter = FavoriteAdapter(
+            onItemClick = { item ->
+                Timber.d("Favorite item clicked: ${item.name}")
+                val resultIntent = android.content.Intent().apply {
+                    putExtra("latitude", item.latitude)
+                    putExtra("longitude", item.longitude)
+                    putExtra("name", item.name)
+                }
+                setResult(RESULT_OK, resultIntent)
+                finish()
+            },
+            onDeleteClick = { item ->
+                showDeleteDialog(item)
+            }
+        )
+        
+        // 重新设置 Adapter
+        binding.favoriteList.adapter = adapter
+        
+        // 恢复数据
+        adapter.submitList(currentItems)
+        
+        Timber.d("Adapter recreated with new context")
     }
 
     private fun setupToolbar() {
