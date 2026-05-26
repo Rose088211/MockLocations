@@ -17,6 +17,7 @@ import com.mockloc.ui.main.MapViewModel
 import com.mockloc.ui.main.SimulationViewModel
 import com.mockloc.ui.main.RouteViewModel
 import com.mockloc.core.animation.AnimationManager
+import com.mockloc.util.CoordConverter
 import com.mockloc.util.UIFeedbackHelper
 import timber.log.Timber
 
@@ -114,7 +115,7 @@ class SimulationDelegate(
 
             onUpdateMarker?.invoke(com.amap.api.maps.model.LatLng(latitude, longitude), true)
 
-            val wgs84 = com.mockloc.util.MapUtils.gcj02ToWgs84(longitude, latitude)
+            val wgs84 = CoordConverter.gcj02ToWgs84(longitude, latitude)
             Timber.d("Red marker (GCJ-02): ($latitude, $longitude)")
             Timber.d("Blue dot expected (WGS-84 injected): (${wgs84[1]}, ${wgs84[0]})")
 

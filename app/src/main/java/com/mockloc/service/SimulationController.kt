@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.mockloc.core.common.SimulationState
-import com.mockloc.util.MapUtils
+import com.mockloc.util.CoordConverter
 import com.mockloc.util.PrefsConfig
 import timber.log.Timber
 
@@ -163,7 +163,7 @@ class SimulationController(
     fun updatePlaybackPosition(gcjLng: Double, gcjLat: Double, alt: Double, bearing: Float) {
         _sharedMapState.update { it.copy(centerLat = gcjLat, centerLng = gcjLng) }
         serviceScope.launch(Dispatchers.IO) {
-            val wgs = MapUtils.gcj02ToWgs84(gcjLng, gcjLat)
+            val wgs = CoordConverter.gcj02ToWgs84(gcjLng, gcjLat)
             if (kotlin.math.abs(wgs[1]) > 90 || kotlin.math.abs(wgs[0]) > 180) return@launch
             positionInjector.updatePosition(wgs[1], wgs[0], alt)
             positionInjector.updateBearing(bearing)
@@ -177,7 +177,7 @@ class SimulationController(
     private fun saveLastLocation() {
         try {
             val (lat, lng, alt) = positionInjector.getPositionTriple()
-            val gcj = MapUtils.wgs84ToGcj02(lng, lat)
+            val gcj = CoordConverter.wgs84ToGcj02(lng, lat)
             prefs.edit()
                 .putString(PrefsConfig.Settings.KEY_LAST_LAT, gcj[1].toString())
                 .putString(PrefsConfig.Settings.KEY_LAST_LNG, gcj[0].toString())

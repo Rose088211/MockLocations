@@ -6,6 +6,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.SystemClock
 import android.location.provider.ProviderProperties
+import com.mockloc.util.CoordConverter
 import timber.log.Timber
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -259,7 +260,7 @@ class PositionInjector(
      */
     fun getCurrentPositionGcj02(): Pair<Double, Double> {
         val (lat, lng) = locationLock.withLock { Pair(currentLatitude, currentLongitude) }
-        val gcj = com.mockloc.util.MapUtils.wgs84ToGcj02(lng, lat)
+        val gcj = CoordConverter.wgs84ToGcj02(lng, lat)
         return Pair(gcj[1], gcj[0])
     }
 

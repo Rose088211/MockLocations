@@ -6,7 +6,7 @@ import com.mockloc.data.db.FavoriteLocation
 import com.mockloc.data.db.FavoriteLocationDao
 import com.mockloc.data.db.HistoryLocation
 import com.mockloc.data.db.HistoryLocationDao
-import com.mockloc.util.roundCoordinate
+import com.mockloc.util.CoordConverter
 import timber.log.Timber
 
 /**
@@ -46,14 +46,14 @@ class LocationRepository(
      */
     suspend fun saveToHistory(name: String, address: String, latitude: Double, longitude: Double): AppResult<Int> {
         return safeCall {
-            val roundedLat = roundCoordinate(latitude)
-            val roundedLng = roundCoordinate(longitude)
+            val roundedLat = CoordConverter.roundCoordinate(latitude)
+            val roundedLng = CoordConverter.roundCoordinate(longitude)
 
             val lastRecord = historyDao.getLatest()
 
             if (lastRecord != null) {
-                val isSameLocation = roundCoordinate(lastRecord.latitude) == roundedLat &&
-                        roundCoordinate(lastRecord.longitude) == roundedLng
+                val isSameLocation = CoordConverter.roundCoordinate(lastRecord.latitude) == roundedLat &&
+                        CoordConverter.roundCoordinate(lastRecord.longitude) == roundedLng
 
                 if (isSameLocation) {
                     val updatedRecord = lastRecord.copy(

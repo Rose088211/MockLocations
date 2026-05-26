@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.WindowManager
 import com.mockloc.data.repository.LocationRepository
 import com.mockloc.data.repository.SearchRepository
+import com.mockloc.util.CoordConverter
 import org.koin.java.KoinJavaComponent
 import timber.log.Timber
 
@@ -97,7 +98,7 @@ class WindowControllerFactory(
                 onSwitchToJoystick = switchToJoystick,
                 onSwitchToMap = switchToMap,
                 onHistorySelected = { location ->
-                    val wgs = com.mockloc.util.MapUtils.gcj02ToWgs84(location.longitude, location.latitude)
+                    val wgs = CoordConverter.gcj02ToWgs84(location.longitude, location.latitude)
                     onPositionSelected(wgs[1], wgs[0], 0.0)  // ✅ wgs[1]=lat, wgs[0]=lng，符合 (lat, lng) 顺序
                 },
                 locationRepository = locationRepository,

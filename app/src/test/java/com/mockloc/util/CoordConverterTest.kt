@@ -5,10 +5,10 @@ import org.junit.Test
 import kotlin.math.abs
 
 /**
- * MapUtils 单元测试
+ * CoordConverter 单元测试
  * 测试坐标转换算法的正确性
  */
-class MapUtilsTest {
+class CoordConverterTest {
 
     /**
      * 测试中国境内坐标转换
@@ -21,7 +21,7 @@ class MapUtilsTest {
         val originalLat = 39.916527
 
         // WGS84 -> GCJ02
-        val gcj02 = MapUtils.wgs84ToGcj02(originalLng, originalLat)
+        val gcj02 = CoordConverter.wgs84ToGcj02(originalLng, originalLat)
         val gcj02Lng = gcj02[0]
         val gcj02Lat = gcj02[1]
 
@@ -30,7 +30,7 @@ class MapUtilsTest {
         assertTrue("纬度应该在合理范围", gcj02Lat > 39.9 && gcj02Lat < 40.0)
 
         // GCJ02 -> WGS84
-        val wgs84 = MapUtils.gcj02ToWgs84(gcj02Lng, gcj02Lat)
+        val wgs84 = CoordConverter.gcj02ToWgs84(gcj02Lng, gcj02Lat)
         val backLng = wgs84[0]
         val backLat = wgs84[1]
 
@@ -53,7 +53,7 @@ class MapUtilsTest {
         val tokyoLat = 35.6895
 
         // WGS84 -> GCJ02 应该保持不变
-        val gcj02 = MapUtils.wgs84ToGcj02(tokyoLng, tokyoLat)
+        val gcj02 = CoordConverter.wgs84ToGcj02(tokyoLng, tokyoLat)
         assertEquals("境外经度应该保持不变", tokyoLng, gcj02[0], 0.0001)
         assertEquals("境外纬度应该保持不变", tokyoLat, gcj02[1], 0.0001)
     }
@@ -68,7 +68,7 @@ class MapUtilsTest {
         val kashgarLng = 75.9920
         val kashgarLat = 39.4700
 
-        val gcj02 = MapUtils.wgs84ToGcj02(kashgarLng, kashgarLat)
+        val gcj02 = CoordConverter.wgs84ToGcj02(kashgarLng, kashgarLat)
         
         // 边境坐标应该仍然被转换
         assertTrue("西部边境坐标应该被转换", gcj02[0] != kashgarLng || gcj02[1] != kashgarLat)
@@ -83,14 +83,14 @@ class MapUtilsTest {
         val shanghaiLng = 121.4716
         val shanghaiLat = 31.2304
 
-        val gcj02 = MapUtils.wgs84ToGcj02(shanghaiLng, shanghaiLat)
+        val gcj02 = CoordConverter.wgs84ToGcj02(shanghaiLng, shanghaiLat)
 
         // 转换后应该在合理范围
         assertTrue("上海经度转换后应该在合理范围", gcj02[0] > 121.4 && gcj02[0] < 121.6)
         assertTrue("上海纬度转换后应该在合理范围", gcj02[1] > 31.2 && gcj02[1] < 31.3)
 
         // 还原测试
-        val back = MapUtils.gcj02ToWgs84(gcj02[0], gcj02[1])
+        val back = CoordConverter.gcj02ToWgs84(gcj02[0], gcj02[1])
         assertTrue("上海坐标还原误差应该小于0.001", 
             abs(back[0] - shanghaiLng) < 0.001 && abs(back[1] - shanghaiLat) < 0.001)
     }
@@ -104,15 +104,18 @@ class MapUtilsTest {
         val shenzhenLng = 114.0579
         val shenzhenLat = 22.5431
 
-        val gcj02 = MapUtils.wgs84ToGcj02(shenzhenLng, shenzhenLat)
-        val back = MapUtils.gcj02ToWgs84(gcj02[0], gcj02[1])
+        val gcj02 = CoordConverter.wgs84ToGcj02(shenzhenLng, shenzhenLat)
+        val back = CoordConverter.gcj02ToWgs84(gcj02[0], gcj02[1])
 
         assertTrue("深圳坐标还原误差应该小于0.001",
             abs(back[0] - shenzhenLng) < 0.001 && abs(back[1] - shenzhenLat) < 0.001)
     }
 
     /**
-     * 测试 BD09 转换
+     * 测试 BD09 转换（通过 GCJ02 中转）
+     * 
+     * 注意：CoordConverter 不提供 BD09 ↔ WGS84 的直接转换方法
+     * 需要使用 bd09ToGcj02 + gcj02ToWgs84 两步完成
      */
     @Test
     fun testBd09Conversion() {
@@ -120,15 +123,17 @@ class MapUtilsTest {
         val bdLng = 116.404
         val bdLat = 39.915
 
-        // BD09 -> WGS84
-        val wgs84 = MapUtils.bd09ToWgs84(bdLng, bdLat)
+        // BD09 -> GCJ02 -> WGS84
+        val gcj02 = CoordConverter.bd09ToGcj02(bdLng, bdLat)
+        val wgs84 = CoordConverter.gcj02ToWgs84(gcj02[0], gcj02[1])
         
         // 验证转换后是有效的 WGS84 坐标
         assertTrue("WGS84 经度应该在有效范围", wgs84[0] > 0 && wgs84[0] < 180)
         assertTrue("WGS84 纬度应该在有效范围", wgs84[1] > 0 && wgs84[1] < 90)
 
-        // WGS84 -> BD09
-        val backBd = MapUtils.wgs84ToBd09(wgs84[0], wgs84[1])
+        // WGS84 -> GCJ02 -> BD09
+        val gcj02Back = CoordConverter.wgs84ToGcj02(wgs84[0], wgs84[1])
+        val backBd = CoordConverter.gcj02ToBd09(gcj02Back[0], gcj02Back[1])
         
         // 还原应该接近原始坐标
         assertTrue("BD09 还原误差应该小于0.01",

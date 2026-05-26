@@ -1,7 +1,7 @@
 package com.mockloc.service
 
 import android.content.Intent
-import com.mockloc.util.MapUtils
+import com.mockloc.util.CoordConverter
 import timber.log.Timber
 
 class ServiceCommandHandler(
@@ -26,7 +26,7 @@ class ServiceCommandHandler(
         }
         
         if (isGcj02 && latitude != 0.0 && longitude != 0.0) {
-            val wgs = MapUtils.gcj02ToWgs84(longitude, latitude)
+            val wgs = CoordConverter.gcj02ToWgs84(longitude, latitude)
             simulationController.startSimulation(wgs[1], wgs[0])
         } else {
             simulationController.startSimulation(latitude, longitude)
@@ -54,7 +54,7 @@ class ServiceCommandHandler(
         val wgsLat: Double
         val wgsLng: Double
         if (isGcj02) {
-            val wgs = MapUtils.gcj02ToWgs84(longitude, latitude)
+            val wgs = CoordConverter.gcj02ToWgs84(longitude, latitude)
             wgsLat = wgs[1]
             wgsLng = wgs[0]
         } else {

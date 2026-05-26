@@ -6,7 +6,7 @@ import androidx.fragment.app.Fragment
 import com.amap.api.maps.model.LatLng
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mockloc.R
-import com.mockloc.util.MapUtils
+import com.mockloc.util.CoordConverter
 import com.mockloc.util.UIFeedbackHelper
 import timber.log.Timber
 
@@ -62,11 +62,11 @@ class DialogDelegate(
                     val gcjLatLng = when (selectedCoordType) {
                         "GCJ02" -> LatLng(lat, lng)
                         "WGS84" -> {
-                            val gcj = MapUtils.wgs84ToGcj02(lng, lat)
+                            val gcj = CoordConverter.wgs84ToGcj02(lng, lat)
                             LatLng(gcj[1], gcj[0])
                         }
                         "BD09" -> {
-                            val gcj = MapUtils.bd09ToGcj02(lng, lat)
+                            val gcj = CoordConverter.bd09ToGcj02(lng, lat)
                             LatLng(gcj[1], gcj[0])
                         }
                         else -> LatLng(lat, lng)

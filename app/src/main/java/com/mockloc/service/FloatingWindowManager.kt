@@ -234,10 +234,18 @@ class FloatingWindowManager(
 
     fun destroy() {
         Timber.d("FloatingWindowManager.destroy() called")
+        
+        // ✅ 第1步：先从 WindowManager 移除所有视图（避免窗口泄漏）
         listOf(joystickController, mapController, historyController, routeControlController).forEach {
-            it?.destroy()
             it?.rootView?.let { v -> viewHelper.removeViewSafeImmediate(v) }
         }
+        
+        // ✅ 第2步：再调用控制器的 destroy() 清理内部资源
+        listOf(joystickController, mapController, historyController, routeControlController).forEach {
+            it?.destroy()
+        }
+        
+        // ✅ 第3步：重置状态和引用
         stateMachine.reset()
         currentWindowType = WindowType.JOYSTICK
         joystickController = null

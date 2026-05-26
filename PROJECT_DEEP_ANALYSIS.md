@@ -1,996 +1,597 @@
-# MockLoc 项目深度分析报告
+# MockLocations 虚拟定位项目 — 深度架构分析报告
 
-> **生成时间**: 2026-05-16  
-> **分析版本**: v1.6.1  
-> **分析目的**: 全面梳理项目结构、文件关系和核心流程，为后续代码修改奠定基础
-
----
-
-## 📋 目录
-
-1. [项目概览](#一项目概览)
-2. [技术栈与依赖](#二技术栈与依赖)
-3. [项目结构详解](#三项目结构详解)
-4. [核心架构模式](#四核心架构模式)
-5. [数据流分析](#五数据流分析)
-6. [关键模块深度分析](#六关键模块深度分析)
-7. [悬浮窗系统](#七悬浮窗系统)
-8. [主题系统](#八主题系统)
-9. [已知问题与风险点](#九已知问题与风险点)
-10. [后续优化方向](#十后续优化方向)
+> **初始分析日期**：2026-05-22  
+> **最后更新**：2026-05-22 20:30 GMT+8  
+> **代码规模**：98 个 Kotlin 文件 / 约 13,984 行  
+> **Sprint 1 进度**：1/4 完成（H1 ✅）
 
 ---
 
-## 一、项目概览
+## 一、项目架构现状评估
 
-### 1.1 项目信息
+### 1.1 现有架构优点
 
-- **项目名称**: MockLoc (VirtualLocation)
-- **包名**: `com.mockloc`
-- **当前版本**: 1.6.1 (versionCode: 10)
-- **最低 SDK**: API 29 (Android 10)
-- **目标 SDK**: API 36 (Android 15)
-- **编译 SDK**: API 36
+#### ✅ 分层结构清晰，职责边界明确
 
-### 1.2 核心功能
-
-1. **单点定位模拟**: 在地图上选择位置，模拟 GPS 定位
-2. **路线模拟**: 创建路线并沿路线自动移动
-3. **悬浮窗控制**: App 后台时显示悬浮窗（摇杆/地图/历史记录）
-4. **POI 搜索**: 支持地点搜索和收藏
-5. **历史记录**: 自动保存历史定位记录
-6. **收藏夹**: 管理常用位置
-
-### 1.3 应用入口
+项目已形成完整的五层结构：
 
 ```
-SplashActivity (启动页)
-    ↓
-MainActivity (主界面)
-    └── MainFragment (主要功能)
-        ├── 单点定位 Tab
-        └── 路线模拟 Tab
+UI 层       ──  MainActivity / MainFragment + 8 个 Delegate / HistoryActivity / FavoriteActivity
+ViewModel 层──  MainViewModel / MapViewModel / SimulationViewModel / RouteViewModel / SettingsViewModel
+Service 层  ──  LocationService + SimulationController + RoutePlaybackEngine + MovementController + PositionInjector
+Repository 层── LocationRepository / SearchRepository / RouteRepository / FavoriteRepository
+Data 层     ──  Room DB (4 表) + PoiSearchHelper + Koin DI 模块
 ```
+
+各层之间的依赖方向正确（UI → ViewModel → Repository → Data），无逆向依赖。
+
+#### ✅ Koin DI 完整覆盖
+
+所有 ViewModel 和 Repository 均通过 `DatabaseModule` + `RepositoryModule` 声明，构造函数注入，无手动 `new` 实例化。`LocationServiceConnector` 同样通过 Koin 管理，服务连接生命周期可预期。
+
+#### ✅ LocationServiceConnector 抽象层设计优秀
+
+用 `flatMapLatest` 替代 500ms 轮询，ViewModel 不直接持有 `LocationService?`，消除了大量 `?.` 空判断。`execute`/`query` 安全接口在 Service 断开时静默处理，完全解耦 ViewModel 与 Service 生命周期。
+
+#### ✅ 并发安全设计层次分明
+
+- `PositionInjector`：`ReentrantLock` 保护位置数据读写
+- `SimulationController`：`Mutex`（协程级） + `synchronized(loopLock)` 双重保护
+- `RoutePlaybackEngine`：`ReentrantLock` 保护路线点集合
+- `MovementController`：单线程 `ExecutorService` 隔离移动计算
+
+#### ✅ 统一错误处理模型
+
+`AppResult<T>` sealed class + `safeCall`/`onSuccess`/`onError`/`map` 扩展，贯穿全部 Repository 操作，避免了裸 try-catch 散落各处。
+
+#### ✅ MainFragment Delegate 拆分合理
+
+8 个 Delegate（SearchDelegate / SimulationDelegate / RouteEditDelegate / MapDelegate / ThemeDelegate / DialogDelegate / PermissionDelegate / ActivityResultHandler）使 MainFragment 控制在 ~293 行，职责清晰，可独立修改。
+
+#### ✅ Service 层模块化彻底
+
+`LocationService` (~270 行) 通过提取 `SimulationController`、`RoutePlaybackEngine`、`MovementController`、`PositionInjector`、`FloatingWindowManager`、`ServiceCommandHandler`、`ServiceNotificationManager` 等专职类，已从最初的"神类"演变为轻量协调器。
+
+#### ✅ PrefsConfig 统一常量管理
+
+所有 SharedPreferences 文件名和键名集中在 `PrefsConfig` 嵌套 object 中，消除了 magic string 散落代码各处的问题。
+
+#### ✅ 坐标系边界明确
+
+GCJ-02 / WGS-84 的转换责任明确：UI 层传 GCJ-02，`ServiceCommandHandler` 负责统一转换，`ServiceCommandHelper` 注释清楚标注了约定。`isGcj02=false` 时有运行时断言警告，防止上下游误用。
 
 ---
 
-## 二、技术栈与依赖
+### 1.2 核心问题与痛点
 
-### 2.1 构建配置
+#### 🔴 P0 级：必须关注
 
-**Gradle 版本**: 8.13.0  
-**AGP 版本**: 8.13.0  
-**Kotlin 版本**: 2.0.21  
-**KSP 版本**: 2.0.21-1.0.28
+**P0-1：~~`MapUtils` 类名冲突（二义性）~~**  ✅ **[已修复 2026-05-22]**  
+> `com.mockloc.util.MapUtils` → `com.mockloc.util.CoordConverter`（重命名 + 合并 `CoordinateUtils.roundCoordinate()`），10 个引用文件全部更新，全限定名 workaround 已消除，`MapInteractionHandler` 别名已移除。详见 #方案A 执行记录。
 
-### 2.2 核心依赖
+**P0-2：`FloatingWindowManager` 直接依赖 `LocationService`**  
+`FloatingWindowManager` 构造函数持有 `LocationService` 引用，并直接访问 `service.sharedMapState`、`service.resources`，形成了 Service 内部子组件反向引用宿主的反模式。当悬浮窗逻辑需要单元测试或迁移到其他宿主时，无法解耦。
 
-| 类别 | 库 | 版本 | 用途 |
-|-----|----|------|-----|
-| **UI** | Material Design 3 | 1.12.0 | MD3 组件和主题 |
-| **架构** | Lifecycle ViewModel | 2.8.7 | MVVM 架构 |
-| **架构** | Lifecycle Process | 2.8.7 | 进程生命周期监听 |
-| **DI** | Koin | 3.5.6 | 依赖注入 |
-| **数据库** | Room | 2.7.0 | SQLite ORM |
-| **异步** | Coroutines | 1.10.2 | 协程支持 |
-| **地图** | 高德地图 SDK | 11.1.0 | 地图、定位、搜索 |
-| **日志** | Timber | 5.0.1 | 结构化日志 |
-| **网络** | OkHttp | 4.12.0 | HTTP 请求 |
-| **JSON** | Gson | 2.11.0 | JSON 解析 |
-| **动画** | DynamicAnimation | 1.0.0 | Spring 动画 |
-| **调试** | LeakCanary | 2.14 | 内存泄漏检测 |
+**P0-3：`FloatingWindowManager.initializeControllers()` 与 `createControllerIfNeeded()` 逻辑重复**  
+两个方法均可触发 Controller 创建，且 `initializeControllers()` 中硬编码了与 `ensureControllerFactory()` 几乎相同的 factory 构建逻辑（代码重复约 20 行），违反 DRY 原则，容易出现"修了一处、漏了另一处"的 bug。
 
-### 2.3 仓库配置
+**P0-4：`MapViewModel` 直接操作 SharedPreferences**  
+`MapViewModel.restoreMapState()` / `saveMapState()` 直接读写 SP，未通过 Repository 层。这违背了 ViewModel 不直接操作持久层的约定，且 `MapViewModel` 中存在 `ClassCastException` 防护（说明 SP 存储格式曾变更过），潜在的数据损坏风险尚未根本消除。
 
+#### 🟡 P1 级：值得关注
+
+**P1-1：`RouteEditDelegate.createRoutePointIcon()` 图形代码不属于 Delegate**  
+约 60 行 Bitmap 绘制代码（Bezier 曲线、路线点图标生成）直接写在 `RouteEditDelegate` 中，导致 Delegate 兼顾 UI 交互协调和图形渲染两种职责，应抽取为独立的 `RoutePointIconFactory`。
+
+**P1-2：`MovementController` 使用 `CountDownTimer`（主线程）+ `ExecutorService`（子线程）混合执行**  
+`CountDownTimer.onTick()` 在主线程回调，内部 `moveExecutor.execute{}` 再派发到子线程，两套线程管理机制混用，不符合项目已有的 Coroutines 协程风格，且 `CountDownTimer` 在 Activity 重建时需手动管理，容易遗漏。
+
+**P1-3：`service/` 包内存在业务逻辑（`FloatingHistoryAdapter`、`FloatingSearchDelegate`、`HistoryLayoutBuilder` 等）**  
+悬浮窗专属的 Adapter、布局构建器等 6 个文件与核心服务文件混在 `service/` 包中，随着悬浮窗功能扩展，`service/` 包将越来越臃肿，应迁移至独立的 `service/floating/` 子包。
+
+**P1-4：`AppDatabase` 注释与实际版本不一致**  
+文件头注释写"version 2: 添加搜索历史表"，但 `@Database(version = 6)` 且存在 `MIGRATION_5_6`，注释严重滞后，新成员容易误判数据库演化历史。
+
+**P1-5：`AddressCache` 混合了内存缓存管理与 SharedPreferences 持久化两种职责**  
+`AddressCache` 同时承担 LRU 内存缓存管理和 SharedPreferences 持久化存储（`saveCacheToPrefs` / `loadCacheFromPrefs`），导致缓存模块对 Android `Context` 产生框架强依赖，不可在纯 JVM 环境单独测试。逆地理编码实际由 `MainViewModel.getAddressFromLocation()` 调用，AddressCache 本身不含 AMap SDK 依赖。`saveScope` 存在缺少 `SupervisorJob()` 的协程规范偏差（见 P1-8）。
+
+**P1-6：`MapDelegate` 包含地理编码请求（`mainViewModel.getAddressFromLocation()`）**  
+`MapDelegate` 在 `updateLocationInfo()` 中直接调用 `mainViewModel.getAddressFromLocation()`，且带有 3 秒节流限制（`GEOCODE_THROTTLE_MS`），但节流状态是 Delegate 局部变量，Fragment 重建后节流计时器重置，可能在快速重建场景下触发重复请求。
+
+**P1-7：`HistoryActivity` 是文件规模最大的 Activity（411 行），有进一步拆分空间**  
+历史记录页承担了搜索过滤、批量删除、空状态管理、联动收藏页等多种交互，建议引入专属 `HistoryViewModel`。
+
+**P1-8：`WindowControllerFactory` 中 2 处 `KoinJavaComponent.get()` 绕过 DI**  
+`createMapController()` 通过 `KoinJavaComponent.get<SearchRepository>()` 和 `createHistoryController()` 通过 `KoinJavaComponent.get<LocationRepository>()` 运行时获取 Repository。虽然 Factory 本身不在 Koin 容器中（构造参数含运行时依赖），但 Repository 可改为构造函数注入，消除 Koin API 直接调用，提升可测试性。建议等 H2（FloatingWindowHost 接口抽取）完成后一并处理。
+
+**P1-9：`AddressCache.saveScope` 缺少 `SupervisorJob()`**  
+`private val saveScope = CoroutineScope(Dispatchers.IO)` 使用裸 `Job()`，若 `performSave()` 抛出未捕获异常将导致 saveScope 整体取消，后续所有缓存保存静默失败（无日志、无崩溃）。虽然 `performSave()` 内已有 try-catch 全覆盖，实际故障概率极低（仅 JVM Error 级别异常可穿透），但违反了 Kotlin 协程 IO scope 最佳实践。建议在下一次修改 AddressCache 时顺带改为 `Dispatchers.IO + SupervisorJob()`。
+
+#### 🟢 P2 级：未来可改善
+
+**P2-1：`core/utils/MapUtils`（class）未纳入 Koin DI**  
+该类持有 `AMap` 实例，目前在 `MapDelegate` 等处按需 `new MapUtils(aMap)` 实例化，与其他工具类的管理方式不一致。
+
+**P2-2：`UpdateChecker` / `UpdateDownloader` / `UpdateInfo` 未使用 Repository 抽象**  
+更新检查逻辑直接在 Application 层通过 `UpdateChecker` 调用，未通过 Repository 抽象，难以替换或 mock 更新来源。
+
+**P2-3：~~`CoordinateUtils` 与 `util/MapUtils` 功能重叠~~**  ✅ **[已修复 2026-05-22]**  
+`CoordinateUtils.roundCoordinate()` 已合并入 `CoordConverter`，`CoordinateUtils.kt` 文件已删除。
+
+**P2-4：`core/animation/` 被拆分为 4 个文件，但职责边界不够清晰**  
+`AnimationManager`、`FeedbackAnimator`、`MiscAnimator`、`TransitionAnimator` 四个文件的职责划分缺乏文档，外部调用者需要查阅 4 个文件才能确定用哪个。
+
+**P2-5：`FavoriteRepository` 独立存在但可能与 `LocationRepository` 中的收藏逻辑重叠**  
+`LocationRepository` 已管理 `FavoriteLocation`，而又存在独立的 `FavoriteRepository`，需确认两者分工清晰，避免双写场景。
+
+---
+
+## 二、重构优先级清单
+
+### 2.1 高优先级（P0，2 周内处理）
+
+| # | 问题 | 风险等级 | 影响范围 |
+|---|------|----------|----------|
+| H1 | `MapUtils` 类名冲突 | ✅ 已修复 | `util/MapUtils` → `CoordConverter`（2026-05-22 执行） |
+| H2 | `FloatingWindowManager` 反向依赖 `LocationService` | 可测试性/可维护性 | 悬浮窗全模块 |
+| H3 | `initializeControllers()` 与 `createControllerIfNeeded()` 重复 | 逻辑不一致隐患 | 悬浮窗 Controller 创建 |
+| H4 | `MapViewModel` 直接操作 SharedPreferences | 数据可靠性 | 地图状态持久化 |
+
+### 2.2 中优先级（P1，下个迭代处理）
+
+| # | 问题 | 原因 |
+|---|------|------|
+| M1 | `RouteEditDelegate` 内联图形绘制代码 | 职责混乱 |
+| M2 | `MovementController` CountDownTimer + Executor 混用 | 协程化统一风格 |
+| M3 | `service/` 包悬浮窗子模块散落 | 可维护性 |
+| M4 | `AppDatabase` 注释与版本脱节 | 文档可信度 |
+| M5 | `AddressCache` 双重职责 | 可测试性 |
+| M6 | `HistoryActivity` 超400行，缺专属 ViewModel | 可维护性 |
+| M7 | `WindowControllerFactory` 内 `KoinJavaComponent.get()` 绕过 DI | 可测试性 |
+| M8 | `AddressCache.saveScope` 缺 `SupervisorJob()` | 协程规范 |
+
+### 2.3 低优先级（P2，未来迭代处理）
+
+| # | 问题 |
+|---|------|
+| L1 | `core/utils/MapUtils` 未纳入 DI |
+| L2 | 更新模块缺 Repository 抽象 |
+| L3 | 动画模块 4 文件职责文档缺失 |
+| L4 | `FavoriteRepository` 与 `LocationRepository` 分工确认 |
+
+---
+
+## 三、详细重构方案
+
+### 3.1 H1 — ~~解决 `MapUtils` 类名冲突~~ ✅ **[已执行 2026-05-22]**
+
+**问题描述**：  
+`com.mockloc.util.MapUtils`（object，纯函数，坐标转换） 与 `com.mockloc.core.utils.MapUtils`（class，有状态，封装 AMap 实例）同名，import 语句需要全限定名规避，已在多处文件出现。
+
+**重构方案**：
+```
+重命名方案（推荐）：
+  com.mockloc.util.MapUtils          → com.mockloc.util.CoordConverter
+  com.mockloc.core.utils.MapUtils    → com.mockloc.core.utils.AMapHelper  (或保留 MapUtils)
+
+步骤：
+1. 将 com.mockloc.util.MapUtils 重命名为 CoordConverter（或 CoordinateConverter）
+2. 全局搜索替换所有 import / 引用（约 15 处）
+3. 确认 util/CoordinateUtils.kt 是否可合并到 CoordConverter，避免第三个坐标类
+4. 更新 ServiceCommandHandler、PositionInjector、SimulationDelegate 等引用方
+```
+
+**预期收益**：消除歧义，减少全限定名引用，提升代码可读性。
+
+---
+
+### 3.2 H2 — 解耦 `FloatingWindowManager` 对 `LocationService` 的直接依赖
+
+**问题描述**：  
+`FloatingWindowManager` 持有 `service: LocationService`，直接访问 `service.sharedMapState`（Flow）和 `service.resources`（系统资源）。
+
+**重构方案**：
 ```kotlin
-repositories {
-    google()
-    mavenCentral()
-    maven { url = "https://maven.aliyun.com/repository/public" }
-    maven { url = "https://maven.aliyun.com/repository/google" }
+// 抽取接口，仅暴露 FloatingWindowManager 实际需要的能力
+interface FloatingWindowHost {
+    val sharedMapState: StateFlow<MapState>
+    val resources: Resources
+    val systemThemeIsNight: Boolean
+}
+
+// LocationService 实现接口
+class LocationService : Service(), FloatingWindowHost { ... }
+
+// FloatingWindowManager 依赖接口而非具体类
+class FloatingWindowManager(
+    private val host: FloatingWindowHost,   // 替换 service: LocationService
+    private val serviceScope: CoroutineScope
+) { ... }
+```
+
+**预期收益**：FloatingWindowManager 可独立测试（mock FloatingWindowHost），Service 内部变更不影响悬浮窗逻辑。
+
+---
+
+### 3.3 H3 — 合并 `initializeControllers()` 与 `createControllerIfNeeded()`
+
+**问题描述**：  
+两个方法均可触发 WindowControllerFactory 构建和 Controller 创建，逻辑重复，维护时需同步修改两处。
+
+**重构方案**：
+```kotlin
+// 保留 createControllerIfNeeded() 作为唯一入口（按需懒加载）
+// 删除 initializeControllers()，将其唯一调用点改为分别调用 createControllerIfNeeded()
+
+fun show(windowType: WindowType = currentWindowType) {
+    // ...
+    val controller = createControllerIfNeeded(windowType)  // 统一入口
+    // ...
+}
+
+// createControllerIfNeeded() 内部已包含 ensureControllerFactory()
+// 无需 initializeControllers() 的预热逻辑（Controller 按需创建即可）
+```
+
+**预期收益**：消除 ~40 行重复代码，单一入口，维护成本降低。
+
+---
+
+### 3.4 H4 — `MapViewModel` 地图状态持久化通过 Repository 层
+
+**问题描述**：  
+`MapViewModel.saveMapState()` 直接调用 `getSharedPreferences(PrefsConfig.MAP_STATE_FILE, ...)` 读写，绕过 Repository 层，且历史格式变更导致的 `ClassCastException` 修复方案为"捕获并清除"，存在潜在数据损坏。
+
+**重构方案**：
+```kotlin
+// 新增 MapStateRepository（或并入现有 Repository）
+interface MapStateRepository {
+    fun saveMapState(center: LatLng, zoom: Float)
+    fun restoreMapState(): MapSavedState?
+    fun saveMarkedPosition(latLng: LatLng, altitude: Double)
+    fun restoreMarkedPosition(): MarkedPositionState?
+}
+
+class MapStateRepositoryImpl(context: Context) : MapStateRepository {
+    // 封装 SP 读写，统一处理历史格式兼容
+    // 所有 ClassCastException 防护集中于此
+}
+
+// MapViewModel 构造注入 MapStateRepository
+class MapViewModel(private val mapStateRepo: MapStateRepository) : ViewModel()
+```
+
+**预期收益**：ViewModel 无 SP 直接操作，历史格式兼容逻辑集中管理，可 mock 测试。
+
+---
+
+### 3.5 M1 — 提取 `RoutePointIconFactory`
+
+**问题描述**：  
+`RouteEditDelegate.createRoutePointIcon()` 包含约 60 行 Bezier + Canvas 图形代码，Delegate 不应负责 Bitmap 生成。
+
+**重构方案**：
+```kotlin
+// 新建 com.mockloc.core.graphics.RoutePointIconFactory
+object RoutePointIconFactory {
+    fun createIcon(label: String, bgColor: Int, density: Float): BitmapDescriptor { ... }
+}
+
+// RouteEditDelegate 调用
+val icon = RoutePointIconFactory.createIcon(label, bgColor, fragment.resources.displayMetrics.density)
+```
+
+**预期收益**：Delegate 行数减少 ~60 行，图标生成逻辑可独立单测（Bitmap 输出可验证）。
+
+---
+
+### 3.6 M2 — `MovementController` 协程化
+
+**问题描述**：  
+`CountDownTimer`（主线程） + `ExecutorService`（子线程）混合，与项目其余 Coroutines 风格不一致，且 `ExecutorService.awaitTermination()` 在 Service 销毁时存在最多 2 秒阻塞。
+
+**重构方案**：
+```kotlin
+class MovementController(
+    private val positionInjector: PositionInjector,
+    private val prefs: SharedPreferences,
+    private val scope: CoroutineScope  // 注入 scope，由 LocationService 管理生命周期
+) {
+    private var moveJob: Job? = null
+
+    private fun startAutoMove() {
+        if (moveJob?.isActive == true) return
+        moveJob = scope.launch(Dispatchers.Default) {
+            while (isActive && joystickR > 0.01) {
+                performAutoMoveStep()
+                delay(JOYSTICK_MOVE_INTERVAL_MS)
+            }
+            isAutoMoving = false
+        }
+        isAutoMoving = true
+    }
+
+    fun cancelAutoMove() {
+        moveJob?.cancel()
+        moveJob = null
+        isAutoMoving = false
+    }
+
+    fun shutdown() {
+        cancelAutoMove()  // 无需等待线程结束，协程取消即时
+    }
 }
 ```
 
-**注意**: 使用阿里云镜像加速国内下载
+**预期收益**：统一协程风格，消除线程池管理代码，`shutdown()` 无阻塞，内存安全。
 
 ---
 
-## 三、项目结构详解
+### 3.7 M3 — `service/` 包悬浮窗子模块归档
 
-### 3.1 顶层目录结构
-
+**当前 `service/` 包中属于"悬浮窗子模块"的文件**（建议迁入 `service/floating/`）：
 ```
-demo/
-├── app/                          # 主应用模块
-│   ├── src/main/
-│   │   ├── java/com/mockloc/    # Kotlin 源代码
-│   │   ├── res/                  # 资源文件
-│   │   └── AndroidManifest.xml  # 应用清单
-│   ├── build.gradle.kts         # 模块构建配置
-│   └── proguard-rules.pro       # ProGuard 规则
-├── docs/                         # 文档目录（已忽略）
-├── build.gradle.kts             # 项目构建配置
-├── settings.gradle.kts          # Gradle 设置
-└── update.json                  # 版本更新信息
+FloatingHistoryAdapter.kt
+FloatingLocationHelper.kt
+FloatingSearchDelegate.kt
+HistoryCleanupHelper.kt
+HistoryLayoutBuilder.kt
+HistoryWindowController.kt
+JoystickUiBuilder.kt
+JoystickWindowController.kt
+MapInteractionHandler.kt
+MapUiInitializer.kt
+MapWindowController.kt
+MapWindowControllerParams.kt
+RouteControlWindowController.kt
+WindowAnimationHelper.kt
+WindowController.kt
+WindowControllerFactory.kt
+WindowStateMachine.kt
+WindowViewHelper.kt
+DragHelper.kt
+DragLinearLayout.kt
 ```
 
-### 3.2 源代码结构
+**保留在 `service/` 根目录的文件**：
+```
+LocationService.kt
+ServiceCommandHandler.kt
+ServiceCommandHelper.kt
+ServiceNotificationManager.kt
+SimulationController.kt
+RoutePlaybackEngine.kt
+MovementController.kt
+PositionInjector.kt
+FloatingWindowManager.kt
+```
+
+---
+
+## 四、重构路线图
+
+### 4.1 第一阶段 — 消除高风险问题（建议 Sprint 1，1~2 周）
+
+> **当前 Sprint 1 进度：1/4 完成（2026-05-22）**
+
+| 任务 | 具体动作 | 状态 |
+|------|----------|------|
+| 解决 MapUtils 类名冲突 | `util/MapUtils` → `CoordConverter` + 合并 `CoordinateUtils` | ✅ **已完成** |
+| 合并 Controller 创建方法 | 删除 `initializeControllers()`，统一到 `createControllerIfNeeded()` | ⬜ 待执行 |
+| 修复 AppDatabase 注释 | 补全 v3~v6 迁移历史描述 | ⬜ 待执行 |
+| 整理 service/floating/ 子包 | IDE Refactor > Move，不改文件内容 | ⬜ 待执行 |
+
+### 4.2 第二阶段 — 架构边界修复（建议 Sprint 2，2~3 周）
+
+| 任务 | 具体动作 | 风险 |
+|------|----------|------|
+| 抽取 `FloatingWindowHost` 接口 | 新建接口，LocationService 实现，FloatingWindowManager 改用接口 | 中（需同步修改两个类） |
+| 新增 `MapStateRepository` | 封装地图状态 SP 读写，MapViewModel 注入 | 中（需修改 Koin 模块 + ViewModel 构造） |
+| 提取 `RoutePointIconFactory` | 移动图形代码，Delegate 调用工厂 | 低（纯抽取，功能不变） |
+| 分离 `AddressCache` 职责 | 让 AddressCache 只做存储，geocode 调用移到 ViewModel 或 Repository | 中（需调整调用链） |
+
+### 4.3 第三阶段 — 协程化与质量提升（建议 Sprint 3，2~3 周）
+
+| 任务 | 具体动作 | 风险 |
+|------|----------|------|
+| `MovementController` 协程化 | 替换 CountDownTimer + ExecutorService | 中（需仔细验证移动精度） |
+| `HistoryActivity` 引入专属 ViewModel | 提取数据逻辑，Activity 降至 < 200 行 | 中（需迁移 Flow 订阅） |
+| 核查 `FavoriteRepository` vs `LocationRepository` 分工 | 确认无重叠写入，统一接口 | 低 |
+| 补全单元测试（Repository 层） | 利用 Koin test 模块 mock | 低（功能不变） |
+
+---
+
+## 五、重构后项目结构
 
 ```
 com.mockloc/
-├── VirtualLocationApp.kt        # Application 入口
+├── VirtualLocationApp.kt
 │
-├── core/                        # 核心层
-│   ├── animation/               # 动画管理
+├── core/                          # 跨模块共享的基础设施
+│   ├── animation/
 │   │   ├── AnimationManager.kt
-│   │   ├── SpringAnimator.kt
-│   │   └── ...
-│   ├── common/                  # 通用模型
-│   │   ├── AppResult.kt         # 统一结果封装
-│   │   ├── RouteModels.kt       # 路线相关模型
-│   │   └── SimulationState.kt   # 模拟状态
-│   ├── service/                 # 服务桥接
-│   │   └── LocationServiceConnector.kt  # Service ↔ ViewModel 桥接
-│   └── utils/                   # 核心工具
-│       └── MapDelegate.kt
+│   │   ├── FeedbackAnimator.kt
+│   │   ├── MiscAnimator.kt
+│   │   └── TransitionAnimator.kt
+│   ├── common/
+│   │   ├── AppResult.kt
+│   │   ├── RouteModels.kt
+│   │   └── SimulationState.kt
+│   ├── graphics/
+│   │   └── RoutePointIconFactory.kt   # 新增：路线点图标工厂
+│   ├── service/
+│   │   └── LocationServiceConnector.kt
+│   └── utils/
+│       └── MapUtils.kt                # AMap 封装类（待重命名 AMapHelper）
 │
-├── data/                        # 数据层
-│   ├── db/                      # Room 数据库
-│   │   ├── AppDatabase.kt       # 数据库定义
-│   │   ├── HistoryLocation.kt   # 历史位置实体
-│   │   ├── HistoryLocationDao.kt
-│   │   ├── FavoriteLocation.kt  # 收藏位置实体
-│   │   ├── FavoriteLocationDao.kt
-│   │   ├── SavedRoute.kt        # 保存路线实体
-│   │   ├── SavedRouteDao.kt
-│   │   ├── SearchHistory.kt     # 搜索历史实体
-│   │   └── SearchHistoryDao.kt
-│   ├── di/                      # Koin 依赖注入模块
+├── data/
+│   ├── db/
+│   │   ├── AppDatabase.kt             # 注释补全，v1~v6 完整迁移历史
+│   │   ├── FavoriteLocation(Dao).kt
+│   │   ├── HistoryLocation(Dao).kt
+│   │   ├── SavedRoute(Dao).kt
+│   │   └── SearchHistory(Dao).kt
+│   ├── di/
 │   │   ├── DatabaseModule.kt
-│   │   └── RepositoryModule.kt
-│   ├── repository/              # 数据仓库
-│   │   ├── LocationRepository.kt
+│   │   └── RepositoryModule.kt        # 新增 MapStateRepository 绑定
+│   ├── repository/
 │   │   ├── FavoriteRepository.kt
+│   │   ├── LocationRepository.kt
+│   │   ├── MapStateRepository.kt      # 新增：地图状态持久化
 │   │   ├── RouteRepository.kt
 │   │   └── SearchRepository.kt
-│   └── search/                  # 搜索辅助
+│   └── search/
 │       └── PoiSearchHelper.kt
 │
-├── service/                     # 后台服务层（29个文件）
-│   ├── LocationService.kt       # 核心定位服务
-│   ├── FloatingWindowManager.kt # 悬浮窗管理器
-│   ├── WindowController.kt      # 窗口控制器接口
-│   ├── WindowControllerFactory.kt
-│   ├── WindowStateMachine.kt    # 窗口状态机
-│   ├── JoystickWindowController.kt    # 摇杆窗口
-│   ├── MapWindowController.kt         # 地图窗口
-│   ├── HistoryWindowController.kt     # 历史窗口
-│   ├── RouteControlWindowController.kt # 路线控制窗口
-│   ├── PositionInjector.kt      # 位置注入器
-│   ├── MovementController.kt    # 移动控制器
-│   ├── RoutePlaybackEngine.kt   # 路线播放引擎
-│   ├── SimulationController.kt  # 模拟控制器
-│   ├── ServiceCommandHandler.kt # 服务命令处理
-│   ├── ServiceNotificationManager.kt # 通知管理
-│   └── ... (其他辅助类)
+├── receiver/
+│   └── BootReceiver.kt
 │
-├── ui/                          # UI 层
-│   ├── splash/                  # 启动页
-│   │   └── SplashActivity.kt
-│   ├── main/                    # 主界面
+├── service/                           # 核心服务
+│   ├── LocationService.kt             # 实现 FloatingWindowHost 接口
+│   ├── FloatingWindowManager.kt       # 依赖 FloatingWindowHost 接口
+│   ├── MovementController.kt          # 协程化（替换 CountDownTimer）
+│   ├── PositionInjector.kt
+│   ├── RoutePlaybackEngine.kt
+│   ├── ServiceCommandHandler.kt
+│   ├── ServiceCommandHelper.kt
+│   ├── ServiceNotificationManager.kt
+│   ├── SimulationController.kt
+│   └── floating/                      # 悬浮窗子模块（新增子包）
+│       ├── DragHelper.kt
+│       ├── DragLinearLayout.kt
+│       ├── FloatingHistoryAdapter.kt
+│       ├── FloatingLocationHelper.kt
+│       ├── FloatingSearchDelegate.kt
+│       ├── HistoryCleanupHelper.kt
+│       ├── HistoryLayoutBuilder.kt
+│       ├── HistoryWindowController.kt
+│       ├── JoystickUiBuilder.kt
+│       ├── JoystickWindowController.kt
+│       ├── MapInteractionHandler.kt
+│       ├── MapUiInitializer.kt
+│       ├── MapWindowController.kt
+│       ├── MapWindowControllerParams.kt
+│       ├── RouteControlWindowController.kt
+│       ├── WindowAnimationHelper.kt
+│       ├── WindowController.kt
+│       ├── WindowControllerFactory.kt
+│       ├── WindowStateMachine.kt
+│       └── WindowViewHelper.kt
+│
+├── ui/
+│   ├── favorite/
+│   │   ├── FavoriteActivity.kt
+│   │   └── FavoriteAdapter.kt
+│   ├── history/
+│   │   ├── HistoryActivity.kt         # 精简至 < 200 行
+│   │   ├── HistoryAdapter.kt
+│   │   ├── HistoryViewModel.kt        # 新增：HistoryActivity 专属 ViewModel
+│   │   └── SearchHistoryAdapter.kt
+│   ├── main/
 │   │   ├── MainActivity.kt
-│   │   ├── MainFragment.kt      # 主 Fragment
-│   │   ├── MainViewModel.kt     # 主 ViewModel
-│   │   ├── MapViewModel.kt      # 地图 ViewModel
-│   │   ├── RouteViewModel.kt    # 路线 ViewModel
-│   │   ├── SimulationViewModel.kt # 模拟 ViewModel
-│   │   └── delegate/            # Delegate 层（10个文件）
+│   │   ├── MainFragment.kt
+│   │   ├── MainViewModel.kt
+│   │   ├── MapViewModel.kt            # 注入 MapStateRepository，移除直接 SP 操作
+│   │   ├── RouteViewModel.kt
+│   │   ├── SimulationViewModel.kt
+│   │   └── delegate/
 │   │       ├── ActivityResultHandler.kt
 │   │       ├── DialogDelegate.kt
 │   │       ├── MainFragmentInitializer.kt
 │   │       ├── MapDelegate.kt
 │   │       ├── PermissionDelegate.kt
-│   │       ├── RouteEditDelegate.kt
+│   │       ├── RouteEditDelegate.kt   # 移除图标绘制代码，调用 RoutePointIconFactory
 │   │       ├── SearchDelegate.kt
 │   │       ├── SimulationDelegate.kt
 │   │       ├── ThemeDelegate.kt
 │   │       └── ThemeStyleHelper.kt
-│   ├── history/                 # 历史记录
-│   │   ├── HistoryActivity.kt
-│   │   ├── HistoryAdapter.kt
-│   │   └── HistoryViewModel.kt
-│   ├── favorite/                # 收藏夹
-│   │   ├── FavoriteActivity.kt
-│   │   └── FavoriteViewModel.kt
-│   ├── settings/                # 设置
-│   │   ├── SettingsActivity.kt
-│   │   ├── SettingsViewModel.kt
-│   │   └── SettingsPreference.kt
-│   ├── permission/              # 权限引导
+│   ├── permission/
 │   │   └── PermissionGuideActivity.kt
-│   ├── search/                  # 搜索
-│   │   └── SearchActivity.kt
-│   └── update/                  # 更新检查
-│       └── UpdateDialog.kt
+│   ├── search/
+│   │   └── SearchResultAdapter.kt
+│   ├── settings/
+│   │   ├── SettingsActivity.kt
+│   │   ├── SettingsThemeHelper.kt
+│   │   └── SettingsViewModel.kt
+│   ├── splash/
+│   │   └── SplashActivity.kt
+│   └── update/
+│       └── UpdateDialogFragment.kt
 │
-├── util/                        # 工具类（12个文件）
-│   ├── AddressCache.kt          # 地址缓存
-│   ├── CoordinateUtils.kt       # 坐标工具
-│   ├── CrashHandler.kt          # 崩溃处理
-│   ├── MapUtils.kt              # 地图工具
-│   ├── PermissionHelper.kt      # 权限辅助
-│   ├── PrefsConfig.kt           # SharedPreferences 配置
-│   ├── ProviderConstants.kt     # Provider 常量
-│   ├── ThemeUtils.kt            # 主题工具
-│   ├── UIFeedbackHelper.kt      # UI 反馈辅助
-│   ├── UpdateChecker.kt         # 更新检查
-│   ├── UpdateDownloader.kt      # 更新下载
-│   └── UpdateInfo.kt            # 更新信息模型
+├── util/
+│   ├── AddressCache.kt                # 拆分：仅保留缓存存储逻辑
+│   ├── CoordConverter.kt              # ✅ 坐标转换 + 精度统一（原 MapUtils + CoordinateUtils 已合并）
+│   ├── CrashHandler.kt
+│   ├── PermissionHelper.kt
+│   ├── PrefsConfig.kt
+│   ├── ProviderConstants.kt
+│   ├── ThemeUtils.kt
+│   ├── UIFeedbackHelper.kt
+│   ├── UpdateChecker.kt
+│   ├── UpdateDownloader.kt
+│   └── UpdateInfo.kt
 │
-├── widget/                      # 自定义视图
-│   ├── ButtonView.kt            # 按钮视图
-│   └── JoystickView.kt          # 摇杆视图
-│
-└── receiver/                    # 广播接收器
-    └── BootReceiver.kt          # 开机自启
-```
-
-### 3.3 资源文件结构
-
-```
-res/
-├── values/                      # 白天模式资源
-│   ├── colors.xml              # 颜色定义（104行）
-│   ├── themes.xml              # 主题定义（370行）
-│   ├── strings.xml             # 字符串资源
-│   ├── dimens.xml              # 尺寸定义
-│   └── arrays.xml              # 数组定义
-│
-├── values-night/               # 夜间模式资源
-│   ├── colors.xml              # 夜间颜色（101行）
-│   └── themes.xml              # 夜间主题（25行）
-│
-├── values-v31/                 # API 31+ 白天模式
-│   └── themes.xml              # 启动页主题
-│
-├── values-night-v31/           # API 31+ 夜间模式
-│   └── themes.xml              # 启动页夜间主题
-│
-├── drawable/                   # 白天模式 Drawable（104个文件）
-│   ├── ic_splash_foreground.xml # 启动页图标（新增）
-│   ├── bg_floating_window.xml
-│   └── ...
-│
-├── drawable-night/             # 夜间模式 Drawable（4个文件）
-│   ├── ic_splash_foreground.xml # 启动页夜间图标（新增）
-│   ├── bg_floating_window.xml
-│   └── ...
-│
-├── layout/                     # 布局文件（17个）
-│   ├── activity_main.xml
-│   ├── fragment_main.xml
-│   ├── dialog_*.xml
-│   └── ...
-│
-├── menu/                       # 菜单
-├── anim/                       # 动画（9个）
-├── color/                      # 颜色选择器（5个）
-└── xml/                        # XML 配置
-    ├── network_security_config.xml
-    └── file_paths.xml
+└── widget/
+    ├── ButtonView.kt
+    └── JoystickView.kt
 ```
 
 ---
 
-## 四、核心架构模式
+## 六、风险评估与规避措施
 
-### 4.1 整体架构图
+### 6.1 ~~重命名 `MapUtils` 风险~~ ✅ **[已执行完毕，风险已消除]**
 
-```
-┌─────────────────────────────────────────────────────┐
-│              Presentation Layer (UI)                 │
-│                                                      │
-│  ┌──────────────┐    ┌──────────────────────────┐  │
-│  │  Activities   │    │     Fragments            │  │
-│  │              │    │  + Delegates (10个)      │  │
-│  │ - Splash     │    │                          │  │
-│  │ - Main       │    │ 职责:                    │  │
-│  │ - History    │    │ - UI 渲染               │  │
-│  │ - Favorite   │    │ - 用户交互              │  │
-│  │ - Settings   │    │ - 观察 StateFlow        │  │
-│  └──────────────┘    └──────────────────────────┘  │
-└──────────────────────┬──────────────────────────────┘
-                       │ StateFlow 观察
-┌──────────────────────▼──────────────────────────────┐
-│              ViewModel Layer                         │
-│                                                      │
-│  ┌──────────────────────────────────────────────┐  │
-│  │  MainViewModel (8.4KB)                       │  │
-│  │  ├─ simulationState                          │  │
-│  │  ├─ routeState                               │  │
-│  │  ├─ mapState                                 │  │
-│  │  └─ 业务逻辑                                  │  │
-│  │                                              │  │
-│  │  MapViewModel (9.7KB)                        │  │
-│  │  RouteViewModel (6.7KB)                      │  │
-│  │  SimulationViewModel (9.3KB)                 │  │
-│  └──────────────────────────────────────────────┘  │
-└──────────────────────┬──────────────────────────────┘
-                       │ LocationServiceConnector
-┌──────────────────────▼──────────────────────────────┐
-│           Core Layer (ServiceConnector)              │
-│                                                      │
-│  ┌──────────────────────────────────────────────┐  │
-│  │  LocationServiceConnector (7.2KB)            │  │
-│  │  ├─ flatMapLatest 管理 Service 生命周期      │  │
-│  │  ├─ simulationState                          │  │
-│  │  ├─ routePlaybackState                       │  │
-│  │  └─ sharedMapState                           │  │
-│  └──────────────────────────────────────────────┘  │
-└──────────────────────┬──────────────────────────────┘
-                       │ StateFlow / SharedFlow
-┌──────────────────────▼──────────────────────────────┐
-│           Service + Data Layer                       │
-│                                                      │
-│  ┌────────────────┐  ┌──────────────────────────┐  │
-│  │ LocationService│  │ FloatingWindowManager    │  │
-│  │ (13.0KB)       │  │ (9.8KB)                  │  │
-│  │                │  │                          │  │
-│  │ 核心职责:      │  │ 核心职责:                │  │
-│  │ - 位置注入     │  │ - 悬浮窗管理             │  │
-│  │ - 模拟控制     │  │ - 窗口切换               │  │
-│  │ - 路线播放     │  │ - 主题同步               │  │
-│  └────────────────┘  └──────────────────────────┘  │
-│                                                      │
-│  ┌──────────────────────────────────────────────┐  │
-│  │  Window Controllers (4个)                    │  │
-│  │  ├─ JoystickWindowController (5.7KB)        │  │
-│  │  ├─ MapWindowController (8.6KB)             │  │
-│  │  ├─ HistoryWindowController (6.1KB)         │  │
-│  │  └─ RouteControlWindowController (8.7KB)    │  │
-│  └──────────────────────────────────────────────┘  │
-│                                                      │
-│  ┌──────────┐  ┌──────────────┐  ┌──────────────┐ │
-│  │  Room DB │  │ Repositories │  │   Utils      │ │
-│  │ (2.7.0)  │  │   (4个)      │  │  (12个)      │ │
-│  └──────────┘  └──────────────┘  └──────────────┘ │
-└─────────────────────────────────────────────────────┘
-```
+> 2026-05-22 执行结果：10 个引用文件全部更新，零残留引用，零编译错误。历史记录保留供后续类似重构参考。
 
-### 4.2 MVVM + Delegate 模式
+| 风险 | 概率 | 影响 | 实际结果 |
+|------|------|------|----------|
+| 遗漏某处引用导致编译失败 | 中 | 低 | 未发生 — 通过 grep 全量验证确认零残留 |
+| 测试文件中的引用未同步更新 | 低 | 低 | 已同步 — `MapUtilsTest.kt` → `CoordConverterTest.kt` |
 
-#### **为什么采用这种架构？**
+### 6.2 `FloatingWindowHost` 接口抽取风险
 
-✅ **职责分离**: Fragment 只负责 UI，Delegate 负责功能逻辑  
-✅ **可测试性**: Delegate 不依赖 Fragment 生命周期  
-✅ **代码复用**: Delegate 可在不同 Fragment 间复用  
-✅ **解耦通信**: Delegate 间通过 ViewModel StateFlow 通信  
+| 风险 | 概率 | 影响 | 规避措施 |
+|------|------|------|----------|
+| 接口定义不完整，漏掉方法 | 中 | 中（运行时 NPE） | 先让接口只包含 `sharedMapState` 和 `resources`，后续按需扩展 |
+| `LocationService` 实现接口时漏掉方法 | 低 | 低（编译时发现） | 利用 Kotlin `is` 检查进行接口约束 |
 
-#### **MainFragment 职责拆分**
+### 6.3 `MovementController` 协程化风险
 
-```
-MainFragment (735行)
-├── SearchDelegate (223行)        # 搜索功能
-├── SimulationDelegate (297行)    # 模拟控制（单点+路线）
-├── RouteEditDelegate (301行)     # 路线编辑
-├── ThemeDelegate (321行)         # 主题切换
-├── DialogDelegate (72行)         # 对话框管理
-├── MapDelegate (9.3KB)           # 地图交互
-├── PermissionDelegate (2.8KB)    # 权限处理
-└── ActivityResultHandler (2.5KB) # Activity 结果处理
-```
+| 风险 | 概率 | 影响 | 规避措施 |
+|------|------|------|----------|
+| `delay()` 精度低于 `CountDownTimer` | 低 | 低（200ms 间隔，误差可接受） | 设备实测对比，允许 ±10ms 误差 |
+| scope 取消时移动步骤正在执行导致位置"卡帧" | 低 | 低 | `cancelAndJoin()` 代替 `cancel()`，等待当前步骤完成 |
+| 注入 scope 的生命周期与 MovementController 不匹配 | 中 | 中（内存泄漏） | 使用 `LocationService.serviceScope`（与 Service 生命周期绑定）注入 |
 
-**关键规则**:
-1. Delegate 间不直接引用
-2. Delegate 不持有 AMap/MapView 引用（通过回调获取）
-3. Delegate 初始化必须在 `initMap()` 之前
+### 6.4 `MapStateRepository` 引入风险
 
-### 4.3 ServiceConnector 桥接模式
+| 风险 | 概率 | 影响 | 规避措施 |
+|------|------|------|----------|
+| 历史 SP 数据格式与新 Repository 不兼容 | 中 | 中（地图状态重置） | Repository 实现中保留 `ClassCastException` 防护和默认值回退逻辑 |
+| Koin 模块注册顺序导致 ViewModel 获取 null | 低 | 低（编译时 Koin 验证） | 在 `RepositoryModule` 中声明 `MapStateRepository`，与其他 repo 统一管理 |
 
-#### **解决的问题**
+### 6.5 `service/floating/` 子包迁移风险
 
-❌ **之前**: ViewModel 直接依赖 Service 类型，生命周期管理复杂  
-✅ **现在**: 通过 Connector 桥接，使用 `flatMapLatest` 自动管理  
+| 风险 | 概率 | 影响 | 规避措施 |
+|------|------|------|----------|
+| 移动文件后包内部循环引用 | 低 | 低（编译时发现） | 使用 IDE Refactor > Move，让 IDE 自动更新所有 import |
+| XML 布局文件中的 class 引用（`DragLinearLayout`）未更新 | 中 | 中（运行时 ClassNotFoundException） | 迁移后全局搜索 XML 中的 `com.mockloc.service.DragLinearLayout`，统一更新包路径 |
 
-#### **核心机制**
+### 6.6 总体建议
 
-```kotlin
-class LocationServiceConnector(
-    private val serviceFlow: StateFlow<LocationService?>
-) {
-    // flatMapLatest 自动管理 Service 绑定/解绑
-    val simulationState: StateFlow<SimulationState> = serviceFlow
-        .flatMapLatest { service ->
-            service?.simulationState ?: flowOf(SimulationState())
-        }
-        .stateIn(scope, SharingStarted.Eagerly, SimulationState())
-    
-    val routePlaybackState: StateFlow<RoutePlaybackState> = ...
-    val sharedMapState: StateFlow<SharedMapState> = ...
-}
-```
-
-**优势**:
-- ✅ ViewModel 不直接依赖 Service
-- ✅ 自动处理 Service 绑定/解绑
-- ✅ Service 状态变化自动传播到 ViewModel
-
-### 4.4 Manager + Controller 模式
-
-#### **悬浮窗系统架构**
-
-```
-FloatingWindowManager (Manager)
-├─ 职责: 窗口调度、状态管理、主题同步
-├─ 管理 4 个 Controller
-└─ 使用 WindowStateMachine 管理状态
-
-WindowController (Interface)
-├─ JoystickWindowController    # 摇杆窗口
-├─ MapWindowController         # 地图窗口
-├─ HistoryWindowController     # 历史窗口
-└─ RouteControlWindowController # 路线控制窗口
-```
-
-**设计原则**:
-- Manager 负责调度和协调
-- Controller 负责具体窗口的创建和管理
-- 每个 Controller 独立初始化、显示、隐藏、销毁
+1. **每个重构点单独一个 PR**，避免大爆炸式合并，出问题时可精确回滚。
+2. **每个 PR 先写/更新单元测试**，保证重构前后行为不变。
+3. **阶段一（高优先级）完成后运行全量 Gradle Build + Lint**，确保无编译错误再进入阶段二。
+4. **`FloatingWindowManager` 的测试**：引入 `FloatingWindowHost` mock 接口后，建议编写基础集成测试，验证 `show/hide/destroy` 状态机转换正确。
+5. **DB Migration**：每次新增 Room 实体字段或表结构变更时，`AppDatabase` 注释必须同步更新，建议在 Code Review checklist 中加入此项。
 
 ---
 
-## 五、数据流分析
-
-### 5.1 单点定位数据流
-
-```mermaid
-graph TD
-    A[用户在地图上选点] --> B[SimulationDelegate.startSimulation]
-    B --> C[MainViewModel.startSimulation]
-    C --> D[LocationServiceConnector.execute]
-    D --> E[LocationService.startSimulation]
-    E --> F[PositionInjector.updatePosition]
-    F --> G[MovementController 开始位置更新循环]
-    G --> H[_simulationState.isSimulating = true]
-    H --> I[StateFlow 传播到 ViewModel]
-    I --> J[UI 更新状态]
-    
-    K[App 进入后台] --> L[ProcessLifecycleObserver.onStop]
-    L --> M[MainViewModel.showJoystickIfNeeded]
-    M --> N[LocationService.showFloatingWindow]
-    N --> O[FloatingWindowManager.showJoystick]
-    O --> P[显示摇杆悬浮窗]
-```
-
-### 5.2 路线模拟数据流
-
-```mermaid
-graph TD
-    A[用户添加路线点] --> B[RouteEditDelegate.addPoint]
-    B --> C[MainViewModel.addRoutePoint]
-    C --> D[LocationService.addRoutePoint]
-    D --> E[RoutePlaybackEngine.addPoint]
-    
-    F[用户点击播放] --> G[SimulationDelegate.toggleRoutePlayback]
-    G --> H[MainViewModel.toggleRoutePlayback]
-    H --> I[LocationService.playRoute]
-    I --> J[RoutePlaybackEngine.play]
-    J --> K[开始路线播放任务]
-    K --> L[_simulationState.isSimulating = true]
-    L --> M[StateFlow 传播]
-    
-    N[App 进入后台] --> O[MainViewModel.showRouteControlIfNeeded]
-    O --> P[LocationService.showRouteControlWindow]
-    P --> Q[FloatingWindowManager.showRouteControl]
-    Q --> R[显示路线控制窗口]
-```
-
-### 5.3 主题切换数据流
-
-```mermaid
-graph TD
-    A[系统主题变更] --> B[onConfigurationChanged]
-    B --> C{组件类型}
-    
-    C -->|MainFragment| D[ThemeDelegate.handleThemeUpdate]
-    D --> E[更新地图类型 NORMAL/NIGHT]
-    D --> F[更新视图背景色]
-    
-    C -->|LocationService| G[FloatingWindowManager.syncMapWithSystemTheme]
-    G --> H[isSyncingTheme = true 防抖]
-    H --> I[updateThemedContext]
-    I --> J[销毁所有 Controller]
-    J --> K[移除所有 View]
-    K --> L[重新初始化 Controller]
-    L --> M[恢复显示状态]
-    M --> N[isSyncingTheme = false]
-```
-
----
-
-## 六、关键模块深度分析
-
-### 6.1 LocationService（核心服务）
-
-**文件大小**: 13.0KB (244行)  
-**职责**: 
-- 位置注入（PositionInjector）
-- 移动控制（MovementController）
-- 路线播放（RoutePlaybackEngine）
-- 悬浮窗管理（FloatingWindowManager）
-- 前台通知（ServiceNotificationManager）
-
-**核心状态**:
-```kotlin
-private val _simulationState = MutableStateFlow(SimulationState())
-val simulationState: StateFlow<SimulationState> = _simulationState.asStateFlow()
-
-val routePlaybackState: StateFlow<RoutePlaybackState> = ...
-val sharedMapState: StateFlow<SharedMapState> = ...
-```
-
-**关键方法**:
-- `startSimulation(lat, lng)` - 启动单点定位
-- `stopSimulation()` - 停止模拟
-- `playRoute()` - 播放路线
-- `stopRoute()` - 停止路线
-- `showFloatingWindow()` - 显示悬浮窗
-- `hideFloatingWindow()` - 隐藏悬浮窗
-
-### 6.2 FloatingWindowManager（悬浮窗管理器）
-
-**文件大小**: 9.8KB (269行)  
-**职责**:
-- 管理 4 种窗口类型（摇杆、地图、历史、路线控制）
-- 窗口状态机（WindowStateMachine）
-- 主题同步（syncMapWithSystemTheme）
-- 窗口切换逻辑
-
-**窗口类型枚举**:
-```kotlin
-enum class WindowType {
-    JOYSTICK,      // 摇杆窗口
-    MAP,           // 地图窗口
-    HISTORY,       // 历史窗口
-    ROUTE_CONTROL  // 路线控制窗口
-}
-```
-
-**关键特性**:
-- ✅ 防抖处理（isSyncingTheme）
-- ✅ 状态保持（wasShowing, previousType）
-- ✅ 自动重建（主题切换时）
-
-### 6.3 MainViewModel（主 ViewModel）
-
-**文件大小**: 8.4KB  
-**职责**:
-- 状态管理（simulationState, routeState, mapState）
-- 业务逻辑（启动/停止模拟、路线控制）
-- 前后台切换监听（ProcessLifecycleObserver）
-- 悬浮窗显示逻辑（showJoystickIfNeeded, showRouteControlIfNeeded）
-
-**核心状态**:
-```kotlin
-private val _simulationState = MutableStateFlow(SimulationState())
-val simulationState: StateFlow<SimulationState> = _simulationState.asStateFlow()
-
-private val _routeState = MutableStateFlow(RouteState())
-val routeState: StateFlow<RouteState> = _routeState.asStateFlow()
-```
-
-**关键逻辑**:
-```kotlin
-// 前后台切换监听
-private val appLifecycleObserver = object : DefaultLifecycleObserver {
-    override fun onStart(owner: LifecycleOwner) {
-        // App 回到前台：隐藏所有悬浮窗
-        hideRouteControlIfNeeded()
-        hideJoystickIfNeeded()
-    }
-    
-    override fun onStop(owner: LifecycleOwner) {
-        // App 进入后台：根据模式显示对应的悬浮窗
-        showRouteControlIfNeeded()
-        showJoystickIfNeeded()
-    }
-}
-```
-
-### 6.4 RoutePlaybackEngine（路线播放引擎）
-
-**文件大小**: 10.4KB  
-**职责**:
-- 路线点管理（添加、删除、插入）
-- 路线播放控制（播放、暂停、停止）
-- 速度倍率控制
-- 循环播放支持
-
-**核心状态**:
-```kotlin
-data class RoutePlaybackState(
-    val isPlaying: Boolean = false,
-    val isStarting: Boolean = false,
-    val currentIndex: Int = 0,
-    val totalPoints: Int = 0,
-    val progress: Float = 0f
-)
-```
-
-**关键方法**:
-- `setRoute(points)` - 设置路线
-- `addPoint(point)` - 添加点
-- `removeLastPoint()` - 删除最后一个点
-- `play()` - 开始播放
-- `pause()` - 暂停
-- `stop()` - 停止
-
----
-
-## 七、悬浮窗系统
-
-### 7.1 悬浮窗显示规则
-
-**设计原则**: **只有 App 后台时才显示悬浮窗**
-
-| 场景 | 前台 | 后台 |
-|-----|------|------|
-| **单点定位** | ❌ 不显示 | ✅ 显示摇杆窗口 |
-| **路线模拟** | ❌ 不显示 | ✅ 显示路线控制窗口 |
-| **未模拟** | ❌ 不显示 | ❌ 不显示 |
-
-### 7.2 悬浮窗类型
-
-#### **1. 摇杆窗口（JoystickWindowController）**
-
-**用途**: 单点定位时的后台控制  
-**组成**:
-- JoystickView（摇杆视图）或 ButtonView（8方向按钮）
-- 切换到地图/历史的按钮
-
-**显示条件**:
-```kotlin
-if (!_routeState.value.isRouteMode && _simulationState.value.isSimulating) {
-    serviceConnector.execute { showFloatingWindow() }
-}
-```
-
-#### **2. 地图窗口（MapWindowController）**
-
-**用途**: 查看当前位置和地图  
-**组成**:
-- 高德地图 MapView
-- 缩放控制按钮
-- 图层切换按钮
-
-**特点**:
-- 支持夜间模式自动切换地图类型
-- 完整的地图交互（缩放、平移、标记）
-
-#### **3. 历史窗口（HistoryWindowController）**
-
-**用途**: 查看和选择历史位置  
-**组成**:
-- 搜索框
-- RecyclerView 历史列表
-- 空状态提示
-
-**特点**:
-- 支持搜索过滤
-- 点击历史记录快速定位
-
-#### **4. 路线控制窗口（RouteControlWindowController）**
-
-**用途**: 路线模拟时的后台控制  
-**组成**:
-- 播放/暂停/停止按钮
-- 进度条
-- 速度倍率控制
-- 循环开关
-
-**显示条件**:
-```kotlin
-if (_routeState.value.isRouteMode && _simulationState.value.isSimulating) {
-    serviceConnector.execute { showRouteControlWindow() }
-}
-```
-
-### 7.3 窗口状态机
-
-**WindowStateMachine** 管理窗口显示状态：
-
-```kotlin
-class WindowStateMachine {
-    private var currentType: WindowType? = null
-    private var isVisible: Boolean = false
-    
-    fun show(type: WindowType) { ... }
-    fun hide() { ... }
-    fun switchTo(newType: WindowType) { ... }
-    fun isAnyVisible(): Boolean { ... }
-}
-```
-
-**状态转换规则**:
-1. 同一时间只能显示一个窗口
-2. 切换窗口时先隐藏当前窗口
-3. 隐藏后状态重置
-
----
-
-## 八、主题系统
-
-### 8.1 主题配置
-
-**当前实现**: 跟随系统主题（`MODE_NIGHT_FOLLOW_SYSTEM`）
-
-```kotlin
-// VirtualLocationApp.kt
-AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-```
-
-### 8.2 颜色系统
-
-#### **白天模式** (`values/colors.xml`)
-
-| 颜色 | 值 | 用途 |
-|-----|----|-----|
-| primary | `#26A69A` | 主色调（青绿色） |
-| background | `#E0F2F1` | 背景色（浅青绿） |
-| surface | `#FFFFFF` | 表面色（纯白） |
-| text_primary | `#333333` | 主文字（深灰） |
-| text_secondary | `#666666` | 次要文字（中灰） |
-
-#### **夜间模式** (`values-night/colors.xml`)
-
-| 颜色 | 值 | 用途 |
-|-----|----|-----|
-| primary | `#4DB6AC` | 主色调（更亮的青绿） |
-| background | `#121212` | 背景色（深灰黑） |
-| surface | `#1E1E1E` | 表面色（深灰） |
-| text_primary | `#FFFFFF` | 主文字（纯白） |
-| text_secondary | `#CCCCCC` | 次要文字（浅灰） |
-
-### 8.3 启动页图标修复
-
-**问题**: 白色图标在浅色背景下对比度不足  
-**修复**: 创建专用的启动页图标
-
-- **白天模式**: `ic_splash_foreground.xml` - 使用主题色 `#26A69A`
-- **夜间模式**: `ic_splash_foreground.xml` (drawable-night) - 使用亮色 `#4DB6AC`
-
-### 8.4 主题切换机制
-
-**三个层级**:
-
-1. **Application 级**: `AppCompatDelegate.setDefaultNightMode`
-2. **Activity/Fragment 级**: `onConfigurationChanged` + ThemeDelegate
-3. **Service 级**: `FloatingWindowManager.syncMapWithSystemTheme`
-
-**关键流程**:
-```
-系统主题变更
-    ↓
-onConfigurationChanged
-    ↓
-ThemeDelegate.handleThemeUpdate
-    ├─ 更新地图类型（NORMAL ↔ NIGHT）
-    └─ 更新视图背景色
-    ↓
-FloatingWindowManager.syncMapWithSystemTheme
-    ├─ 销毁所有 Controller
-    ├─ 移除所有 View
-    ├─ 重新初始化
-    └─ 恢复显示状态
-```
-
----
-
-## 九、已知问题与风险点
-
-### 9.1 高优先级问题
-
-#### **问题 1: 编译错误未解决**
-
-**现状**: 项目存在多个编译错误，无法成功构建
-
-**错误示例**:
-```
-Unresolved reference 'UPSIDE_DOWN_CAKE'
-Property delegate must have a 'getValue' method
-Cannot infer type for this parameter
-```
-
-**影响**: 
-- ❌ 无法打包 Release 版本
-- ❌ 无法进行真机测试
-- ❌ 阻塞新功能开发
-
-**建议**: 
-1. 优先修复编译错误
-2. 检查 Kotlin 版本兼容性
-3. 验证依赖库版本
-
----
-
-#### **问题 2: 夜间模式主题文件不完整**
-
-**现状**: `values-night/themes.xml` 只有 25 行，仅定义了对话框主题
-
-**影响**: 
-- ⚠️ 可能使用默认的深色主题
-- ⚠️ 与应用设计不一致
-
-**建议**: 
-- 补全主应用的夜间主题定义
-- 确保所有样式都有夜间模式变体
-
----
-
-#### **问题 3: 缺少用户手动切换主题选项**
-
-**现状**: 只能跟随系统主题
-
-**用户需求**: 
-- 部分用户希望在 App 内独立控制主题
-- 例如：系统白天，但 App 使用夜间模式（护眼）
-
-**建议**: 
-- 在设置页面添加主题切换选项
-- 保存用户偏好到 SharedPreferences
-
----
-
-### 9.2 中优先级问题
-
-#### **问题 4: 悬浮窗主题切换性能问题**
-
-**现状**: 每次主题切换都要销毁并重建所有 View
-
-**影响**: 
-- ⚠️ 可能导致闪烁或卡顿
-- ⚠️ 用户体验不佳
-
-**建议**: 
-- 增量更新：只更新颜色，不重建 View
-- 添加淡入淡出动画
-- 异步加载重型资源
-
----
-
-#### **问题 5: 部分颜色对比度不足**
-
-**现状**: `text_hint` 在夜间模式下仍为 `#999999`
-
-**影响**: 
-- ⚠️ 在深色背景下可能不够醒目
-
-**建议**: 
-- 提高夜间模式的 `text_hint` 亮度（如 `#B0B0B0`）
-
----
-
-### 9.3 低优先级问题
-
-#### **问题 6: 缺少无障碍支持**
-
-**现状**: 未考虑高对比度模式和色盲用户
-
-**建议**: 
-- 测试高对比度模式下的显示效果
-- 提供色盲友好的配色方案
-- 确保文字与背景的对比度符合 WCAG 标准
-
----
-
-#### **问题 7: 文档目录被忽略**
-
-**现状**: `docs/` 目录在 `.gitignore` 中被排除
-
-**影响**: 
-- ✅ 避免临时文档污染仓库
-- ❌ 重要分析文档无法共享
-
-**建议**: 
-- 保留当前策略（临时文档不提交）
-- 重要文档移至 README 或专门的 wiki
-
----
-
-## 十、后续优化方向
-
-### 10.1 立即执行（高优先级）
-
-1. **修复编译错误**
-   - 检查 Kotlin 版本兼容性
-   - 修复 Unresolved reference
-   - 修复类型推断问题
-
-2. **补全夜间模式主题**
-   - 完善 `values-night/themes.xml`
-   - 确保所有样式都有夜间变体
-
-3. **修复颜色对比度**
-   - 提高夜间模式 `text_hint` 亮度
-   - 验证所有颜色的对比度
-
----
-
-### 10.2 近期迭代（中优先级）
-
-1. **添加用户主题切换选项**
-   - 设置页面添加主题开关
-   - 保存用户偏好
-   - 支持三种模式：跟随系统/强制白天/强制夜间
-
-2. **优化悬浮窗主题切换性能**
-   - 增量更新颜色
-   - 添加过渡动画
-   - 异步加载资源
-
-3. **完善地图夜间模式**
-   - 智能切换卫星图滤镜
-   - 记录用户图层偏好
-
----
-
-### 10.3 未来规划（低优先级）
-
-1. **添加主题切换动画**
-   - 淡入淡出效果
-   - Material Design 过渡动画
-
-2. **增强无障碍支持**
-   - 高对比度模式适配
-   - 色盲友好配色
-   - WCAG 标准合规
-
-3. **代码重构**
-   - 进一步拆分大型 ViewModel
-   - 提取公共逻辑到 UseCase
-   - 增加单元测试覆盖率
-
----
-
-## 附录
-
-### A. 关键文件路径速查
-
-| 文件 | 路径 | 大小 | 用途 |
-|-----|------|------|-----|
-| **Application** | `VirtualLocationApp.kt` | 3.3KB | 应用入口 |
-| **主 Activity** | `ui/main/MainActivity.kt` | 2.5KB | 主界面 |
-| **主 Fragment** | `ui/main/MainFragment.kt` | 13.0KB | 主要功能 |
-| **主 ViewModel** | `ui/main/MainViewModel.kt` | 8.4KB | 状态管理 |
-| **核心服务** | `service/LocationService.kt` | 13.0KB | 定位服务 |
-| **悬浮窗管理** | `service/FloatingWindowManager.kt` | 9.8KB | 窗口管理 |
-| **Service 桥接** | `core/service/LocationServiceConnector.kt` | 7.2KB | 桥接层 |
-| **数据库** | `data/db/AppDatabase.kt` | 12.0KB | Room 定义 |
-| **构建配置** | `app/build.gradle.kts` | 173行 | Gradle 配置 |
-
-### B. Delegate 文件清单
-
-| Delegate | 文件 | 行数 | 职责 |
-|---------|------|------|-----|
-| SearchDelegate | `delegate/SearchDelegate.kt` | 223行 | 搜索功能 |
-| SimulationDelegate | `delegate/SimulationDelegate.kt` | 297行 | 模拟控制 |
-| RouteEditDelegate | `delegate/RouteEditDelegate.kt` | 301行 | 路线编辑 |
-| ThemeDelegate | `delegate/ThemeDelegate.kt` | 321行 | 主题切换 |
-| DialogDelegate | `delegate/DialogDelegate.kt` | 72行 | 对话框管理 |
-| MapDelegate | `delegate/MapDelegate.kt` | 9.3KB | 地图交互 |
-| PermissionDelegate | `delegate/PermissionDelegate.kt` | 2.8KB | 权限处理 |
-
-### C. Window Controller 清单
-
-| Controller | 文件 | 大小 | 窗口类型 |
-|-----------|------|------|---------|
-| JoystickWindowController | `JoystickWindowController.kt` | 5.7KB | 摇杆窗口 |
-| MapWindowController | `MapWindowController.kt` | 8.6KB | 地图窗口 |
-| HistoryWindowController | `HistoryWindowController.kt` | 6.1KB | 历史窗口 |
-| RouteControlWindowController | `RouteControlWindowController.kt` | 8.7KB | 路线控制窗口 |
-
----
-
-**报告结束**
-
-*此文档为后续代码修改提供了完整的项目结构和流程分析基础。*
+> **分析日期**：2026-05-22（初次生成）  
+> **最后更新**：2026-05-22 20:30（审计修正）  
+> **变更记录**：
+> - 2026-05-22 20:30：修复 P1-5 事实性错误、标记 H1/P2-3 已修复、补录 P1-8/P1-9、更新 Sprint 1 进度、修正第五节结构图
+> - 2026-05-22 20:04：初次生成，基于 98 文件 / ~13,984 行全量分析
+
+*代码持续演进中，建议每次大规模重构后重新运行分析。*
