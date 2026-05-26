@@ -286,6 +286,8 @@ class FloatingWindowManager(
                 if (it.isVisible) {
                     it.resetTheme(themedContext)
                 } else {
+                    // ✅ 不可见时：先移除视图，再销毁控制器
+                    it.rootView?.let { v -> viewHelper.removeViewSafeImmediate(v) }
                     it.destroy()
                     joystickController = null
                 }
@@ -295,6 +297,8 @@ class FloatingWindowManager(
                 if (it.isVisible) {
                     it.resetTheme(themedContext)
                 } else {
+                    // ✅ 不可见时：先移除视图，再销毁控制器
+                    it.rootView?.let { v -> viewHelper.removeViewSafeImmediate(v) }
                     it.destroy()
                     mapController = null
                 }
@@ -314,6 +318,8 @@ class FloatingWindowManager(
                         }
                     }
                 } else {
+                    // ✅ 不可见时：先移除视图，再销毁控制器
+                    it.rootView?.let { v -> viewHelper.removeViewSafeImmediate(v) }
                     it.destroy()
                     historyController = null
                 }
@@ -329,6 +335,8 @@ class FloatingWindowManager(
                         viewHelper.showControllerView(newController, WindowType.ROUTE_CONTROL, getAllControllers()) { type -> stateMachine.completeTransition(type) }
                     }
                 } else {
+                    // ✅ 不可见时：先移除视图，再销毁控制器
+                    it.rootView?.let { v -> viewHelper.removeViewSafeImmediate(v) }
                     it.destroy()
                     routeControlController = null
                 }
