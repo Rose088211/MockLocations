@@ -48,11 +48,13 @@ class WindowViewHelper(
 
     private fun hideAndRemoveOthers(otherControllers: List<WindowController>) {
         otherControllers.forEach { other ->
+            // 先保存 view 引用，因为 hide() 会将 rootView 置 null（释放泄漏引用）
+            val view = other.rootView
             other.hide()
-            other.rootView?.let { view ->
+            view?.let {
                 try {
-                    windowManager.removeViewImmediate(view)
-                    Timber.d("Removed and hid other view: $view")
+                    windowManager.removeViewImmediate(it)
+                    Timber.d("Removed and hid other view: $it")
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to remove other view")
                 }

@@ -79,31 +79,33 @@ class HistoryActivity : AppCompatActivity() {
         binding.toolbar.setTitleTextColor(textPrimaryColor)
         binding.toolbar.navigationIcon?.setTint(textPrimaryColor)
         
-        // 5. 更新 ToggleGroup 按钮的完整样式（文字、边框、背景）
+        // 5. 更新 ToggleGroup 按钮样式（使用 ColorStateList 保留 Material3 圆角和涟漪效果）
         val outlineColor = resources.getColor(com.mockloc.R.color.outline, theme)
-        val surfaceVariantColor = resources.getColor(com.mockloc.R.color.surface_variant, theme)
         val primaryContainerColor = resources.getColor(com.mockloc.R.color.primary_container, theme)
         val onPrimaryContainerColor = resources.getColor(com.mockloc.R.color.on_primary_container, theme)
+        
+        val checkedStateSet = intArrayOf(android.R.attr.state_checked)
+        val uncheckedStateSet = intArrayOf()
+        
+        val toggleBgTint = android.content.res.ColorStateList(
+            arrayOf(checkedStateSet, uncheckedStateSet),
+            intArrayOf(primaryContainerColor, android.graphics.Color.TRANSPARENT)
+        )
+        val toggleTextColor = android.content.res.ColorStateList(
+            arrayOf(checkedStateSet, uncheckedStateSet),
+            intArrayOf(onPrimaryContainerColor, textPrimaryColor)
+        )
+        val toggleStrokeColor = android.content.res.ColorStateList(
+            arrayOf(checkedStateSet, uncheckedStateSet),
+            intArrayOf(android.graphics.Color.TRANSPARENT, outlineColor)
+        )
         
         for (i in 0 until binding.toggleGroup.childCount) {
             val view = binding.toggleGroup.getChildAt(i)
             if (view is com.google.android.material.button.MaterialButton) {
-                // ✅ 检查是否是选中状态
-                val isChecked = binding.toggleGroup.checkedButtonId == view.id
-                
-                if (isChecked) {
-                    // ✅ 选中态：使用 primary_container 背景 + on_primary_container 文字
-                    view.setBackgroundColor(primaryContainerColor)
-                    view.setTextColor(onPrimaryContainerColor)
-                    view.strokeColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
-                    Timber.d("ToggleGroup button ${i} (CHECKED): bg=$primaryContainerColor, text=$onPrimaryContainerColor")
-                } else {
-                    // ✅ 未选中态：透明背景 + outline 边框 + text_primary 文字
-                    view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                    view.setTextColor(textPrimaryColor)
-                    view.strokeColor = android.content.res.ColorStateList.valueOf(outlineColor)
-                    Timber.d("ToggleGroup button ${i} (UNCHECKED): bg=transparent, stroke=$outlineColor, text=$textPrimaryColor")
-                }
+                view.backgroundTintList = toggleBgTint
+                view.setTextColor(toggleTextColor)
+                view.strokeColor = toggleStrokeColor
             }
         }
         
@@ -139,11 +141,11 @@ class HistoryActivity : AppCompatActivity() {
      * 这是解决 RecyclerView 主题切换问题的根本方案
      */
     private fun recreateAdapters() {
-        // 保存当前数据
         val currentLocationItems = locationAdapter.currentList.toList()
         val currentSearchItems = searchAdapter.currentList.toList()
+        val layoutManager = binding.historyList.layoutManager as? LinearLayoutManager
+        val scrollPosition = layoutManager?.findFirstVisibleItemPosition() ?: 0
         
-        // 重新创建 Adapter（会使用新的 Activity context）
         locationAdapter = HistoryAdapter(
             onItemClick = { item ->
                 Timber.d("Location history item clicked: ${item.name}")
@@ -176,16 +178,23 @@ class HistoryActivity : AppCompatActivity() {
             }
         )
         
-        // ✅ 关键：根据当前选中的 Tab 重新设置正确的 Adapter
         if (currentTab == 0) {
             binding.historyList.adapter = locationAdapter
-            locationAdapter.submitList(currentLocationItems)
+            locationAdapter.submitList(currentLocationItems) {
+                if (scrollPosition > 0) {
+                    binding.historyList.scrollToPosition(scrollPosition)
+                }
+            }
         } else {
             binding.historyList.adapter = searchAdapter
-            searchAdapter.submitList(currentSearchItems)
+            searchAdapter.submitList(currentSearchItems) {
+                if (scrollPosition > 0) {
+                    binding.historyList.scrollToPosition(scrollPosition)
+                }
+            }
         }
         
-        Timber.d("Adapters recreated with new context, currentTab=$currentTab")
+        Timber.d("Adapters recreated with new context, currentTab=$currentTab, scrollPos=$scrollPosition")
     }
 
     private fun setupToolbar() {

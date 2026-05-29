@@ -85,7 +85,14 @@ class HistoryWindowController(
     override fun hide() {
         isVisible = false
         searchEditText?.clearFocus()
-        Timber.d("History window hidden")
+        // 释放视图引用，防止 View.mContext 泄漏
+        adapter = null
+        recyclerView = null
+        searchEditText = null
+        noRecordText = null
+        rootView = null
+        isInitialized = false
+        Timber.d("History window hidden, views released")
     }
 
     override fun destroy() {

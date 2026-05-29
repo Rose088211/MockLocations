@@ -105,25 +105,26 @@ class RouteControlWindowController(
     }
 
     override fun hide() {
-        rootView?.let { view ->
-            try {
-                windowManager.removeView(view)
-                isVisible = false
-                Timber.d("Route control window hidden")
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to hide route control window")
-            }
-        }
+        isVisible = false
+        // 释放视图引用，防止 View.mContext 泄漏
+        // 注意：不在此处调用 windowManager.removeView()，由调用方(FloatingWindowManager)统一管理
+        // 避免与 hideAndRemoveOthers() 的 removeViewImmediate() 双重移除
+        unregisterStateChangeListener()
+        binding = null
+        rootView = null
+        isInitialized = false
+        Timber.d("Route control window hidden, views released")
     }
 
     override fun destroy() {
-        // ✅ 取消状态监听
-        unregisterStateChangeListener()
-        
-        hide()
+        // hide() 可能已释放 binding 和 rootView，这里做兜底清理
+        if (binding != null || rootView != null) {
+            unregisterStateChangeListener()
+        }
         rootView = null
         binding = null
         isInitialized = false
+        isVisible = false
         Timber.d("Route control window controller destroyed")
     }
 

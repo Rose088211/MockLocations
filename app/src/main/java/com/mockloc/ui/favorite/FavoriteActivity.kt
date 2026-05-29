@@ -98,10 +98,10 @@ class FavoriteActivity : AppCompatActivity() {
      * ✅ 重新创建 Adapter，确保新的 ViewHolder 使用最新的 themedContext
      */
     private fun recreateAdapter() {
-        // 保存当前数据
         val currentItems = adapter.currentList.toList()
+        val layoutManager = binding.favoriteList.layoutManager as? LinearLayoutManager
+        val scrollPosition = layoutManager?.findFirstVisibleItemPosition() ?: 0
         
-        // 重新创建 Adapter
         adapter = FavoriteAdapter(
             onItemClick = { item ->
                 Timber.d("Favorite item clicked: ${item.name}")
@@ -118,13 +118,14 @@ class FavoriteActivity : AppCompatActivity() {
             }
         )
         
-        // 重新设置 Adapter
         binding.favoriteList.adapter = adapter
+        adapter.submitList(currentItems) {
+            if (scrollPosition > 0) {
+                binding.favoriteList.scrollToPosition(scrollPosition)
+            }
+        }
         
-        // 恢复数据
-        adapter.submitList(currentItems)
-        
-        Timber.d("Adapter recreated with new context")
+        Timber.d("Adapter recreated with new context, scrollPos=$scrollPosition")
     }
 
     private fun setupToolbar() {

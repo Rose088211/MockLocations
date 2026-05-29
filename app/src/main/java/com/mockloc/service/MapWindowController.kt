@@ -48,6 +48,10 @@ class MapWindowController(
     private lateinit var uiInitializer: MapUiInitializer
     private lateinit var interactionHandler: MapInteractionHandler
 
+    // 保存地图状态，用于 hide() 释放视图后 show() 重新初始化时恢复
+    private var savedCameraTarget: LatLng? = null
+    private var savedCameraZoom: Float? = null
+
     override fun initialize() {
         if (isInitialized) return
 
@@ -159,6 +163,7 @@ class MapWindowController(
         if (!isInitialized) {
             Timber.d("Initializing MapWindowController for the first time")
             initialize()
+            restoreSavedState()
         } else {
             updateMapTypeForNightMode()
         }
@@ -170,25 +175,55 @@ class MapWindowController(
         Timber.d("Map window shown")
     }
 
+    /**
+     * 恢复 hide() 时保存的地图状态（相机位置等）
+     * 地图交互状态（标记点、模拟状态）由 interactionHandler.restoreMapState() 通过 SharedMapState 恢复
+     */
+    private fun restoreSavedState() {
+        savedCameraTarget?.let { target ->
+            mapDelegate?.animateCamera(target, savedCameraZoom ?: 16f)
+        }
+    }
+
     override fun hide() {
         isVisible = false
-        uiInitializer.mapView?.onPause()
+
+        // 保存相机位置，用于 show() 重新初始化后恢复
+        aMap?.cameraPosition?.let {
+            savedCameraTarget = it.target
+            savedCameraZoom = it.zoom
+        }
+
+        // 释放视图引用，防止 View.mContext 泄漏
         uiInitializer.searchEditText?.clearFocus()
+        btnGoPulseAnimator?.cancel()
+        btnGoPulseAnimator = null
         locationHelper.stopLocation()
-        Timber.d("Map window hidden")
+        mapDelegate?.cleanup()
+        uiInitializer.mapView?.onDestroy()
+        mapDelegate = null
+        aMap = null
+        rootView = null
+        isInitialized = false
+        Timber.d("Map window hidden, views released")
     }
 
     override fun destroy() {
         btnGoPulseAnimator?.cancel()
+        btnGoPulseAnimator = null
         locationHelper.stopLocation()
         locationHelper.destroy()
+        // hide() 可能已经调用过 cleanup/onDestroy，这里做兜底
         mapDelegate?.cleanup()
         mapDelegate = null
-        uiInitializer.mapView?.onDestroy()
+        if (::uiInitializer.isInitialized) {
+            uiInitializer.mapView?.onDestroy()
+        }
         aMap = null
         rootView = null
         isInitialized = false
         isVisible = false
+        Timber.d("MapWindowController destroyed")
     }
 
     private fun initColors(): MapUiColors {

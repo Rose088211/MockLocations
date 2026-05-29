@@ -59,7 +59,17 @@ class JoystickWindowController(
 
     override fun hide() {
         isVisible = false
-        Timber.d("Joystick window hidden")
+        // 释放视图引用，防止 View.mContext(ContextThemeWrapper → LocationService) 泄漏
+        // View 已从 WindowManager 移除(detached)，但控制器仍持有强引用导致 GC 无法回收
+        joystickView?.setOnMoveListener { _, _, _ -> }
+        buttonView?.listener = null
+        joystickView = null
+        buttonView = null
+        joystickArea = null
+        container = null
+        rootView = null
+        isInitialized = false
+        Timber.d("Joystick window hidden, views released")
     }
 
     override fun destroy() {
