@@ -9,7 +9,7 @@
     android:orientation="horizontal"
     android:padding="8dp"
     android:gravity="center_vertical"
-    android:background="@drawable/bg_floating_window">
+    android:background="@drawable/bg_nav_floating">
 
     <!-- 播放/暂停按钮 -->
     <ImageButton
@@ -18,7 +18,7 @@
         android:layout_height="40dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/ic_play"
-        android:contentDescription="播放/暂停"
+        android:contentDescription="@string/desc_play_pause"
         app:tint="@color/primary" />
 
     <!-- 分隔线 -->
@@ -40,7 +40,7 @@
         android:textStyle="bold"
         android:textColor="@color/primary"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="速度切换" />
+        android:contentDescription="@string/desc_speed_switch" />
 
     <!-- 分隔线 -->
     <View
@@ -57,7 +57,7 @@
         android:layout_height="40dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/ic_close"
-        android:contentDescription="停止"
+        android:contentDescription="@string/desc_stop"
         app:tint="@color/error" />
 
 </LinearLayout>

@@ -76,9 +76,9 @@ class UpdateDialogFragment : DialogFragment() {
         val tvProgress = view.findViewById<TextView>(R.id.tv_progress)
         
         // 设置内容
-        tvVersion.text = "新版本：${info.versionName}"
+        tvVersion.text = context.getString(R.string.update_version_label, info.versionName)
         tvReleaseNotes.text = info.releaseNotes.replace("\\n", "\n")
-        tvFileSize.text = "文件大小：${info.getFileSizeFormatted()}"
+        tvFileSize.text = context.getString(R.string.update_file_size_label, info.getFileSizeFormatted())
         
         // 如果是强制更新，隐藏取消按钮
         if (info.forceUpdate) {
@@ -116,7 +116,7 @@ class UpdateDialogFragment : DialogFragment() {
         
         btnCancel.setOnClickListener {
             if (info.forceUpdate) {
-                UIFeedbackHelper.showToast(context, "此版本必须更新")
+                UIFeedbackHelper.showToast(context, context.getString(R.string.update_force_required))
             } else {
                 dismiss()
             }
@@ -145,7 +145,7 @@ class UpdateDialogFragment : DialogFragment() {
             val result = checker.downloadApk(info) { progress ->
                 mainHandler.post {
                     progressBar.progress = progress
-                    tvProgress.text = "下载中... $progress%"
+                    tvProgress.text = requireContext().getString(R.string.update_downloading, progress)
                 }
             }
             
@@ -157,7 +157,7 @@ class UpdateDialogFragment : DialogFragment() {
                 dismiss()
             }.onFailure { error ->
                 // 下载失败，恢复按钮状态
-                UIFeedbackHelper.showToast(requireContext(), "下载失败：${error.message}")
+                UIFeedbackHelper.showToast(requireContext(), requireContext().getString(R.string.update_download_failed_msg, error.message ?: ""))
                 btnUpdate.isEnabled = true
                 btnCancel.isEnabled = true
                 progressBar.visibility = View.GONE
@@ -197,7 +197,7 @@ class UpdateDialogFragment : DialogFragment() {
             
         } catch (e: Exception) {
             Timber.e(e, "Failed to install APK")
-            UIFeedbackHelper.showToast(requireContext(), "安装失败：${e.message}")
+            UIFeedbackHelper.showToast(requireContext(), requireContext().getString(R.string.update_install_failed, e.message ?: ""))
         }
     }
     

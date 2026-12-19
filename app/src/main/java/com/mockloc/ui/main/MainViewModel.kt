@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amap.api.maps.model.LatLng
+import com.mockloc.R
 import com.mockloc.core.common.AppResult
 import com.mockloc.data.repository.LocationRepository
 import com.mockloc.data.repository.SearchRepository
@@ -174,16 +175,16 @@ class MainViewModel(
             try {
                 val exists = isFavorite(latitude, longitude)
                 if (exists) {
-                    _favoriteResult.emit("该位置已在收藏中")
+                    _favoriteResult.emit(context.getString(R.string.favorite_already_exists))
                     return@launch
                 }
 
                 val (name, fullAddress) = getAddressFromLocation(latitude, longitude)
                 addToFavorite(name, fullAddress, latitude, longitude)
-                _favoriteResult.emit("已添加到收藏")
+                _favoriteResult.emit(context.getString(R.string.favorite_added))
             } catch (e: Exception) {
                 Timber.e(e, "添加收藏失败")
-                _favoriteResult.emit("添加收藏失败")
+                _favoriteResult.emit(context.getString(R.string.favorite_add_failed))
             }
         }
     }

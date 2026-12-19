@@ -2,11 +2,11 @@
 <resources>
     <!-- BottomSheet -->
     <!-- peekHeight: 折叠时显示的高度（参考项目使用 120dp） -->
-    <dimen name="bottom_sheet_peek_height">120dp</dimen>
-    <dimen name="bottom_sheet_padding_bottom">80dp</dimen>
+    <dimen name="bottom_sheet_peek_height">148dp</dimen>
+    <dimen name="bottom_sheet_padding_bottom">88dp</dimen>
     
     <!-- FAB -->
-    <dimen name="fab_margin_bottom">150dp</dimen>
+    <dimen name="fab_margin_bottom">160dp</dimen>
     <dimen name="fab_translation_y">50dp</dimen>
     <dimen name="fab_size">56dp</dimen>
     <dimen name="fab_elevation">8dp</dimen>

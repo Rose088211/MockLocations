@@ -33,6 +33,7 @@ class MainFragment : Fragment() {
     private val routeViewModel: RouteViewModel by viewModel()
 
     private lateinit var aMap: AMap
+    private var isMapLoaded = false
 
     private var hasFirstLocation = false
 
@@ -121,6 +122,10 @@ class MainFragment : Fragment() {
         }
     }
 
+    private companion object {
+        private const val MAP_LOAD_TIMEOUT_MS = 4000L
+    }
+
     private fun setupImmersiveLayout() {
         try {
             @Suppress("DEPRECATION")
@@ -157,10 +162,45 @@ class MainFragment : Fragment() {
             binding.mapView.onCreate(savedInstanceState)
             mapDelegate.initMap(binding.mapView, requireContext())
             aMap = mapDelegate.aMap
+            watchMapLoading()
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize map")
-            UIFeedbackHelper.showToast(requireContext(), "地图初始化失败")
+            UIFeedbackHelper.showToast(requireContext(), getString(R.string.map_init_failed))
         }
+    }
+
+    /**
+     * 底图需要有效的高德 Key 才能加载。Key 缺失或鉴权失败时底图会一直停留在灰白网格，
+     * 这里在超时后给出明确提示，避免被误认为界面异常。
+     */
+    private fun watchMapLoading() {
+        aMap.setOnMapLoadedListener {
+            isMapLoaded = true
+            // 底图样式的文字开关在首次渲染后可能被样式加载重置，加载完成后再应用一次
+            com.mockloc.core.utils.MapLanguage.apply(aMap, requireContext())
+            binding.mapStatusCard.visibility = View.GONE
+        }
+
+        if (!hasAmapKey()) {
+            showMapUnavailable()
+            return
+        }
+
+        binding.root.postDelayed({
+            if (!isMapLoaded) showMapUnavailable()
+        }, MAP_LOAD_TIMEOUT_MS)
+    }
+
+    private fun hasAmapKey(): Boolean {
+        val key = com.mockloc.BuildConfig.AMAP_API_KEY
+        return key.isNotBlank() && !key.startsWith("YOUR_")
+    }
+
+    private fun showMapUnavailable() {
+        if (isMapLoaded) return
+        binding.mapStatusCard.visibility = View.VISIBLE
+        binding.mapStatusMessage.text =
+            getString(if (hasAmapKey()) R.string.map_unavailable_short else R.string.map_unavailable_message)
     }
 
     private fun observeViewModel() {

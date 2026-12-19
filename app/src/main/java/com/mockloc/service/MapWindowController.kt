@@ -8,7 +8,6 @@ import com.amap.api.maps.AMap
 import com.amap.api.maps.model.LatLng
 import com.mockloc.R
 import com.mockloc.core.utils.MapUtils
-import com.mockloc.core.animation.AnimationManager
 import com.mockloc.data.repository.SearchRepository
 import com.mockloc.util.PrefsConfig
 import kotlinx.coroutines.CoroutineScope
@@ -105,6 +104,7 @@ class MapWindowController(
 
             val mv = uiInitializer.mapView
             aMap = mv?.map
+            com.mockloc.core.utils.MapLanguage.apply(aMap, context)
             val am = aMap
             if (am != null) {
                 mapDelegate = MapUtils(am)
@@ -132,7 +132,8 @@ class MapWindowController(
                                 btnGoPulseAnimator?.cancel()
                                 interactionHandler.isPositionConfirmed = true
                                 uiInitializer.btnGo?.setImageResource(R.drawable.ic_fly)
-                                uiInitializer.btnGo?.let { btnGoPulseAnimator = AnimationManager.pulseInfinite(it, 1200) }
+                                btnGoPulseAnimator?.cancel()
+                                btnGoPulseAnimator = null
                             }
                         }
                     },
@@ -143,7 +144,8 @@ class MapWindowController(
             rootView = uiInitializer.containerView
 
             isPositionConfirmed = false
-            uiInitializer.btnGo?.let { btnGoPulseAnimator = AnimationManager.pulseInfinite(it, 2000) }
+            btnGoPulseAnimator?.cancel()
+            btnGoPulseAnimator = null
 
             isInitialized = true
             updateMapTypeForNightMode()
@@ -259,6 +261,7 @@ class MapWindowController(
         val nightType = prefs.getInt("map_type_night", AMap.MAP_TYPE_NIGHT)
         val dayType = prefs.getInt("map_type_day", AMap.MAP_TYPE_NORMAL)
         mapDelegate?.setNightMode(isNightMode, nightType, dayType)
+        com.mockloc.core.utils.MapLanguage.apply(aMap, context)
     }
 
     fun refreshMapState() {

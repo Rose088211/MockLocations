@@ -87,28 +87,28 @@ class PermissionGuideActivity : AppCompatActivity() {
         try {
             // 定位权限状态
             val hasLocation = PermissionHelper.hasLocationPermissions(this)
-            binding.statusLocation.text = if (hasLocation) "已授权" else "未授权"
+            binding.statusLocation.text = getString(if (hasLocation) R.string.permission_status_granted else R.string.permission_status_denied)
             binding.statusLocation.setTextColor(
                 getColor(if (hasLocation) com.mockloc.R.color.success else com.mockloc.R.color.error)
             )
 
             // 后台定位权限状态
             val hasBackground = PermissionHelper.hasBackgroundLocationPermission(this)
-            binding.statusBackgroundLocation.text = if (hasBackground) "已授权" else "未授权"
+            binding.statusBackgroundLocation.text = getString(if (hasBackground) R.string.permission_status_granted else R.string.permission_status_denied)
             binding.statusBackgroundLocation.setTextColor(
                 getColor(if (hasBackground) com.mockloc.R.color.success else com.mockloc.R.color.error)
             )
 
             // 悬浮窗权限状态
             val hasOverlay = PermissionHelper.hasOverlayPermission(this)
-            binding.statusOverlay.text = if (hasOverlay) "已授权" else "未授权"
+            binding.statusOverlay.text = getString(if (hasOverlay) R.string.permission_status_granted else R.string.permission_status_denied)
             binding.statusOverlay.setTextColor(
                 getColor(if (hasOverlay) com.mockloc.R.color.success else com.mockloc.R.color.error)
             )
 
             // 模拟定位权限状态
             val hasMock = PermissionHelper.hasMockLocationPermission(this)
-            binding.statusMockLocation.text = if (hasMock) "已授权" else "未授权"
+            binding.statusMockLocation.text = getString(if (hasMock) R.string.permission_status_granted else R.string.permission_status_denied)
             binding.statusMockLocation.setTextColor(
                 getColor(if (hasMock) com.mockloc.R.color.success else com.mockloc.R.color.error)
             )
@@ -129,15 +129,15 @@ class PermissionGuideActivity : AppCompatActivity() {
 
     private fun showMissingPermissionsMessage() {
         val missing = mutableListOf<String>()
-        if (!PermissionHelper.hasLocationPermissions(this)) missing.add("定位权限")
-        if (!PermissionHelper.hasBackgroundLocationPermission(this)) missing.add("后台定位权限")
-        if (!PermissionHelper.hasOverlayPermission(this)) missing.add("悬浮窗权限")
-        if (!PermissionHelper.hasMockLocationPermission(this)) missing.add("模拟定位权限")
+        if (!PermissionHelper.hasLocationPermissions(this)) missing.add(getString(R.string.permission_location_short))
+        if (!PermissionHelper.hasBackgroundLocationPermission(this)) missing.add(getString(R.string.permission_background_location))
+        if (!PermissionHelper.hasOverlayPermission(this)) missing.add(getString(R.string.permission_overlay_short))
+        if (!PermissionHelper.hasMockLocationPermission(this)) missing.add(getString(R.string.permission_mock_short))
 
         val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("权限缺失")
-            .setMessage("请先授予以下权限：\n\n${missing.joinToString("\n") { "• $it" }}")
-            .setPositiveButton("确定", null)
+            .setTitle(getString(R.string.permission_missing_title))
+            .setMessage(getString(R.string.permission_missing_message, missing.joinToString("\n") { "• $it" }))
+            .setPositiveButton(getString(R.string.action_ok), null)
             .create()
         
         // 应用圆角背景
@@ -164,9 +164,9 @@ class PermissionGuideActivity : AppCompatActivity() {
             Timber.e(e, "Failed to open developer settings")
             // 如果无法打开开发者设置，提示用户手动操作
             val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("提示")
-                .setMessage("请手动打开开发者选项，并在\"选择模拟位置信息应用\"中选择本应用")
-                .setPositiveButton("确定", null)
+                .setTitle(getString(R.string.permission_tip_title))
+                .setMessage(getString(R.string.permission_mock_tip))
+                .setPositiveButton(getString(R.string.action_ok), null)
                 .create()
             
             // 应用圆角背景
@@ -193,12 +193,12 @@ class PermissionGuideActivity : AppCompatActivity() {
             val res = themedContext.resources
             val theme = themedContext.theme
 
-            binding.root.setBackgroundColor(res.getColor(com.mockloc.R.color.background, theme))
+            binding.root.setBackgroundResource(com.mockloc.R.drawable.bg_glass_backdrop)
 
             val appBarLayout = binding.root.findViewById<com.google.android.material.appbar.AppBarLayout>(
                 com.mockloc.R.id.app_bar
             )
-            appBarLayout?.setBackgroundColor(res.getColor(com.mockloc.R.color.surface, theme))
+            appBarLayout?.setBackgroundColor(res.getColor(com.mockloc.R.color.app_bar_background, theme))
 
             binding.toolbar.setTitleTextColor(res.getColor(com.mockloc.R.color.text_primary, theme))
             binding.toolbar.navigationIcon?.setTint(res.getColor(com.mockloc.R.color.text_primary, theme))

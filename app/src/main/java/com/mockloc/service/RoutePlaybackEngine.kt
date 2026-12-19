@@ -182,7 +182,6 @@ class RoutePlaybackEngine(
                             val fraction = if (segmentSteps == 0) 1f else step.toFloat() / segmentSteps
                             val interpolated = interpolate(from, to, fraction)
                             val bearing = calculateBearing(from, to)
-                            Timber.d("🎬 Calling onPositionUpdate: $interpolated, bearing=$bearing")
                             onPositionUpdate(interpolated, bearing)
                             uiStepCounter++
                             if (uiStepCounter >= uiUpdateInterval) {

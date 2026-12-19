@@ -38,8 +38,10 @@ class SearchHistoryAdapter(
             val theme = binding.root.context.theme
 
             // ✅ 更新 MaterialCardView 背景色（不会自动跟随主题）
-            val surfaceVariantColor = resources.getColor(com.mockloc.R.color.surface_variant, theme)
+            val surfaceVariantColor = resources.getColor(com.mockloc.R.color.glass_surface, theme)
             binding.root.setCardBackgroundColor(surfaceVariantColor)
+            binding.root.strokeWidth = 1
+            binding.root.setStrokeColor(resources.getColor(com.mockloc.R.color.glass_border, theme))
             
             // ✅ 更新图标背景色
             val primaryColor = resources.getColor(com.mockloc.R.color.primary, theme)

@@ -50,8 +50,8 @@ class RouteEditDelegate(
             
             state.routePoints.forEachIndexed { index, point ->
                 val label = when {
-                    index == 0 -> "起"
-                    index == state.routePoints.size - 1 && state.routePoints.size > 1 -> "终"
+                    index == 0 -> fragment.getString(R.string.route_marker_start)
+                    index == state.routePoints.size - 1 && state.routePoints.size > 1 -> fragment.getString(R.string.route_marker_end)
                     else -> "${index + 1}"
                 }
                 val bgColor = when {
@@ -75,7 +75,7 @@ class RouteEditDelegate(
         }
         
         val pointCount = state.routePoints.size
-        binding.routePointCount.text = "$pointCount 个点"
+        binding.routePointCount.text = fragment.getString(R.string.route_point_count, pointCount)
         
         updatePlaybackUI(state)
     }
@@ -145,9 +145,9 @@ class RouteEditDelegate(
         val routeState = routeViewModel.routeState.value
         val pointCount = routeState.routePoints.size
         val pointLabel = when {
-            selectedPointIndex == 0 -> "起点"
-            selectedPointIndex == pointCount - 1 -> "终点"
-            else -> "第 ${selectedPointIndex + 1} 个点"
+            selectedPointIndex == 0 -> fragment.getString(R.string.route_label_start)
+            selectedPointIndex == pointCount - 1 -> fragment.getString(R.string.route_label_end)
+            else -> fragment.getString(R.string.route_label_index, selectedPointIndex + 1)
         }
         
         routeViewModel.removeRoutePointAt(selectedPointIndex)

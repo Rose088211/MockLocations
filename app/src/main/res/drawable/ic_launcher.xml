@@ -1,15 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
-    <!-- 背景 -->
+    <path android:pathData="M0,0h48v48h-48z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="48"
+                android:endY="48">
+                <item android:offset="0" android:color="#FF141B3A" />
+                <item android:offset="0.55" android:color="#FF4F46E5" />
+                <item android:offset="1" android:color="#FF0EA5E9" />
+            </gradient>
+        </aapt:attr>
+    </path>
     <path
-        android:fillColor="#26A69A"
-        android:pathData="M0,0h48v48h-48z" />
-    <!-- 定位图标 -->
+        android:fillColor="#C7FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M24,8C31,8 36.5,13.5 36.5,20.5C36.5,28.8 24,40 24,40C24,40 11.5,28.8 11.5,20.5C11.5,13.5 17,8 24,8ZM24,23.2C26.5,23.2 28.5,21.2 28.5,18.7C28.5,16.2 26.5,14.2 24,14.2C21.5,14.2 19.5,16.2 19.5,18.7C19.5,21.2 21.5,23.2 24,23.2Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M24,4C14.06,4 6,12.06 6,22C6,35.5 24,44 24,44C24,44 42,35.5 42,22C42,12.06 33.94,4 24,4ZM24,28C20.69,28 18,25.31 18,22C18,18.69 20.69,16 24,16C27.31,16 30,18.69 30,22C30,25.31 27.31,28 24,28Z" />
+        android:fillColor="#FF4F46E5"
+        android:pathData="M24,18.7m-2.9,0a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0" />
 </vector>

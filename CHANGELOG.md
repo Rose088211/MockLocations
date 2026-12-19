@@ -7,6 +7,57 @@
 
 ---
 
+## [Unreleased]
+
+### Added - 新增
+- **中英双语支持**：
+  - 新增 `values-en/strings.xml`，覆盖全部 261 条界面文案
+  - 设置页新增「语言」入口：跟随系统 / 简体中文 / English
+  - 通过 AppCompat per-app language 切换，无需重启即可生效
+  - 新增 `LocaleHelper` 统一管理语言读写，`xml/locales_config.xml` 支持 Android 13+ 系统语言设置
+  - 悬浮窗、通知栏、对话框、权限引导同样支持英文
+  - 地图控件语言随应用语言切换（`AMap.setMapLanguage`，`MapLanguage`）
+
+### Changed - 变更
+- **视觉全面现代化**：
+  - 配色升级为靛蓝/天蓝渐变体系，重构亮色与暗色两套调色板
+  - 设置页改为分组卡片 + 图标容器 + 分段标题，控件圆角与间距统一
+  - 主界面搜索栏改为胶囊样式，位置卡片改为渐变主视觉，底部导航改为悬浮圆角导航
+  - 历史/收藏页重做表头、分段切换与空状态插画
+  - 权限引导页改为渐变提示卡 + 权限卡片列表
+  - 对话框统一 24dp 圆角、主题色单选与标题排版
+- **应用图标换新**：渐变背景 + 定位针矢量图，新增单色（monochrome）主题图标与暗色背景版本
+- 启动页改为渐变背景 + 品牌图标动画
+
+### Changed - 玻璃化 UI 与全新图标
+- **全新应用图标**：深邃蓝紫渐变背景 + 玻璃拟态定位针（渐变镜面高光、彩光核心、轨道光环），支持暗色背景与 Android 13 单色主题图标（monochrome）
+- **玻璃化界面（Glassmorphism）**：
+  - 新增玻璃色板与材质资源：`bg_glass_backdrop`、`bg_glass_sheet`、`bg_glass_pill`、`bg_glass_card`、`bg_glass_dialog`
+  - 主界面：搜索栏、底部面板、位置卡片、操作按钮、路线控制条、地图控制按钮改为半透明磨砂质感 + 高光描边
+  - 设置 / 历史 / 收藏 / 权限引导：渐变背景 + 半透明玻璃卡片，列表项与对话框同步玻璃化
+  - 亮色与暗色两套玻璃材质分别调校透明度，保证文字可读性
+- **启动页**：深空渐变背景 + 玻璃定位针品牌动画
+
+### Fixed - 地图英文模式修复
+- 修复切换卫星图 / 夜景图或系统深浅色切换后高德 `setMapType` 把地图语言重置为中文的问题：英文模式下切换底图时通过底层 `MapConfig` 保持英文并重绘标签
+- 确认英文模式下任意缩放级别与各底图图层均只显示英文地名
+
+### Performance - 性能优化
+- **移除常驻无限动画**：主界面 FAB 与悬浮窗地图确认按钮的 `pulseInfinite` 无限缩放动画会导致整窗 60fps 持续重绘，移除后空闲帧率由 ~60fps 降至 0
+- **地图状态更新热路径优化**：
+  - `MapDelegate.updateLocationInfo` 改为文本变化时才 `setText`，不再每次更新创建 2 个 `ObjectAnimator` 与淡入动画
+  - 移除 `updateMapUI` / `updateMarker` / `PositionInjector.setLocation` / 路线播放每步中的高频日志字符串拼接
+  - `MapViewModel.resetShouldMoveToCurrentLocation/resetShouldMoveCamera` 在状态未变化时不再触发额外 StateFlow 发射
+  - `SimulationController.updatePlaybackPosition` 去掉每个坐标点一次的协程调度，直接写入（内部已有锁保护）
+- **高德地图图层精简**：关闭室内地图，定位蓝点改为 `LOCATION_TYPE_SHOW` + 1s 间隔，避免随高频模拟位置反复做跟随/旋转动画
+
+### Fixed - 修复
+- 修复悬浮窗与设置页多语言切换后文案不刷新的问题
+- 修复底部操作栏被悬浮导航遮挡的问题
+- 修复悬浮按钮与位置卡片重叠的问题
+
+---
+
 ## [v1.7.0] - 2026-05-13
 
 ### Added - 新增

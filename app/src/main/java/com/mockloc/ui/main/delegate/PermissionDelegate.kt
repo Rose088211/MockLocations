@@ -48,23 +48,23 @@ class PermissionDelegate(
 
     private fun showRationaleDialog() {
         AlertDialog.Builder(fragment.requireContext(), R.style.RoundedDialogTheme)
-            .setTitle("需要定位权限")
-            .setMessage("虚拟定位功能需要访问您的位置信息。\n\n请允许定位权限以使用此功能。")
-            .setPositiveButton("授予权限") { _, _ ->
+            .setTitle(fragment.getString(R.string.permission_rationale_title))
+            .setMessage(fragment.getString(R.string.permission_rationale_message))
+            .setPositiveButton(fragment.getString(R.string.permission_grant)) { _, _ ->
                 permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(fragment.getString(R.string.action_cancel), null)
             .show()
     }
 
     private fun showDeniedDialog() {
         AlertDialog.Builder(fragment.requireContext(), R.style.RoundedDialogTheme)
-            .setTitle("需要定位权限")
-            .setMessage("虚拟定位功能需要访问您的位置信息。\n\n请允许定位权限以使用此功能。")
-            .setPositiveButton("确定") { _, _ ->
+            .setTitle(fragment.getString(R.string.permission_rationale_title))
+            .setMessage(fragment.getString(R.string.permission_rationale_message))
+            .setPositiveButton(fragment.getString(R.string.action_ok)) { _, _ ->
                 PermissionHelper.openAppSettings(fragment.requireContext())
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(fragment.getString(R.string.action_cancel), null)
             .show()
     }
 }

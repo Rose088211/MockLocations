@@ -1,104 +1,125 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 主色调 - 蓝绿色系（Teal） -->
-    <color name="primary">#26A69A</color>
+    <!-- 主色调 - 现代靛蓝色系（Indigo） -->
+    <color name="primary">#4F46E5</color>
     <color name="on_primary">#FFFFFF</color>
 
     <!-- Route point marker colors -->
-    <color name="route_point_start">#4CAF50</color>
-    <color name="route_point_end">#F44336</color>
-    <color name="route_point_middle">#2196F3</color>
-    <!-- primary_container: 比 background 稍深的青绿色，用于选中态背景 -->
-    <color name="primary_container">#B2DFDB</color>
-    <color name="on_primary_container">#00201C</color>
-    
-    <color name="secondary">#4DB6AC</color>
+    <color name="route_point_start">#10B981</color>
+    <color name="route_point_end">#EF4444</color>
+    <color name="route_point_middle">#3B82F6</color>
+    <!-- primary_container: 浅靛蓝，用于选中态与强调背景 -->
+    <color name="primary_container">#E0E7FF</color>
+    <color name="on_primary_container">#1E1B4B</color>
+
+    <color name="secondary">#0EA5E9</color>
     <color name="on_secondary">#FFFFFF</color>
-    <color name="secondary_container">#E0F2F1</color>
-    <color name="on_secondary_container">#00201C</color>
-    
-    <color name="tertiary">#4DB6AC</color>
+    <color name="secondary_container">#E0F2FE</color>
+    <color name="on_secondary_container">#082F49</color>
+
+    <color name="tertiary">#14B8A6</color>
     <color name="on_tertiary">#FFFFFF</color>
-    <color name="tertiary_container">#E0F2F1</color>
-    <color name="on_tertiary_container">#00201C</color>
-    
-    <color name="primary_dark">#00897B</color>
-    <color name="primary_light">#4DB6AC</color>
-    
-    <!-- 背景色 - MD3 完整系统 -->
-    <color name="background">#E0F2F1</color>
-    <color name="on_background">#00201C</color>
+    <color name="tertiary_container">#CCFBF1</color>
+    <color name="on_tertiary_container">#042F2E</color>
+
+    <color name="primary_dark">#4338CA</color>
+    <color name="primary_light">#818CF8</color>
+
+    <!-- 渐变强调色（卡片、图标背景） -->
+    <color name="gradient_start">#6366F1</color>
+    <color name="gradient_end">#0EA5E9</color>
+    <color name="gradient_hero_start">#4F46E5</color>
+    <color name="gradient_hero_end">#7C3AED</color>
+
+    <!-- 背景色 - 柔和中性底 -->
+    <color name="background">#F5F6FA</color>
+    <color name="on_background">#0F172A</color>
     <color name="surface">#FFFFFF</color>
-    <color name="on_surface">#333333</color>
-    <color name="surface_variant">#F8F9FA</color>
-    <color name="on_surface_variant">#666666</color>
-    
-    <!-- AppBar/Toolbar 专用背景色（比 surface 稍深） -->
-    <color name="app_bar_background">#F5F5F5</color>
-    
-    <!-- MD3 Surface Container 层级 - 用于卡片、对话框等 -->
+    <color name="on_surface">#111827</color>
+    <color name="surface_variant">#F1F3F9</color>
+    <color name="on_surface_variant">#64748B</color>
+
+    <!-- AppBar/Toolbar 专用背景色 -->
+    <color name="app_bar_background">#CCFFFFFF</color>
+
+    <!-- Surface Container 层级 - 用于卡片、对话框等 -->
     <color name="surface_container_lowest">#FFFFFF</color>
-    <color name="surface_container_low">#F5F5F5</color>
-    <color name="surface_container">#EFEFEF</color>
-    <color name="surface_container_high">#E9E9E9</color>
-    <color name="surface_container_highest">#E3E3E3</color>
-    
-    <color name="inverse_surface">#333333</color>
-    <color name="inverse_on_surface">#FFFFFF</color>
+    <color name="surface_container_low">#FAFBFE</color>
+    <color name="surface_container">#F4F6FB</color>
+    <color name="surface_container_high">#EDF0F7</color>
+    <color name="surface_container_highest">#E6EAF3</color>
+
+    <color name="inverse_surface">#1E293B</color>
+    <color name="inverse_on_surface">#F8FAFC</color>
     <color name="white">#FFFFFF</color>
-    
+
     <!-- 文字颜色 -->
-    <color name="text_primary">#333333</color>
-    <color name="text_secondary">#666666</color>
-    <color name="text_hint">#999999</color>
-    <color name="text_light">#CCCCCC</color>
-    
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_hint">#94A3B8</color>
+    <color name="text_light">#CBD5E1</color>
+
     <!-- 轮廓和分割线 -->
-    <color name="outline">#E0E0E0</color>
-    <color name="outline_variant">#F0F0F0</color>
-    
+    <color name="outline">#E2E8F0</color>
+    <color name="outline_variant">#EEF2F7</color>
+
     <!-- 状态颜色 -->
     <color name="error">#EF4444</color>
     <color name="on_error">#FFFFFF</color>
-    <color name="error_container">#FFDAD6</color>
-    <color name="on_error_container">#410002</color>
-    <color name="success">#4ADE80</color>
-    <color name="warning">#FBBF24</color>
+    <color name="error_container">#FEE2E2</color>
+    <color name="on_error_container">#7F1D1D</color>
+    <color name="success">#10B981</color>
+    <color name="warning">#F59E0B</color>
     <color name="info">#3B82F6</color>
-    
+
     <!-- 地图颜色 -->
-    <color name="map_marker">#26A69A</color>
-    <color name="map_route">#4DB6AC</color>
-    
+    <color name="map_marker">#4F46E5</color>
+    <color name="map_route">#6366F1</color>
+
     <!-- 悬浮窗颜色 -->
     <color name="floating_bg">#FFFFFF</color>
-    <color name="floating_shadow">#1A000000</color>
-    
+    <color name="floating_shadow">#1A0F172A</color>
+
     <!-- 摇杆颜色 -->
-    <color name="joystick_base">#E0E5EC</color>
-    <color name="joystick_stick_start">#26A69A</color>
-    <color name="joystick_stick_end">#4DB6AC</color>
-    <color name="joystick_button_theme">#4CAF50</color>
-    
+    <color name="joystick_base">#EEF1F8</color>
+    <color name="joystick_stick_start">#4F46E5</color>
+    <color name="joystick_stick_end">#0EA5E9</color>
+    <color name="joystick_button_theme">#10B981</color>
+
     <!-- 定位精度圈颜色 -->
-    <color name="location_accuracy_fill">#1A667EEA</color>
-    
+    <color name="location_accuracy_fill">#1A4F46E5</color>
+
     <!-- 分割线 -->
-    <color name="divider">#E0E0E0</color>
-    <color name="divider_light">#F0F0F0</color>
-    
+    <color name="divider">#E8EDF4</color>
+    <color name="divider_light">#F1F5F9</color>
+
     <!-- 透明色 -->
     <color name="transparent">#00000000</color>
     <color name="semi_transparent">#80000000</color>
-    
-    <!-- 底部导航栏选中项背景 - 白天模式（浅蓝绿色，柔和不明显） -->
-    <color name="nav_item_selected_background">#E8F5F3</color>
-    
+
+    <!-- 底部导航栏选中项背景 -->
+    <color name="nav_item_selected_background">#ECEBFF</color>
+
     <!-- Chip 模式选择背景色 -->
-    <color name="chip_mode_choice_bg">#F0F0F0</color>
-    <color name="chip_mode_choice_text">#666666</color>
-    
+    <color name="chip_mode_choice_bg">#F1F3F9</color>
+    <color name="chip_mode_choice_text">#475569</color>
+
     <!-- 旧颜色（向后兼容） -->
-    <color name="primary_dark_legacy">#00897B</color>
-    <color name="primary_light_legacy">#4DB6AC</color>
+    <color name="primary_dark_legacy">#4338CA</color>
+    <color name="primary_light_legacy">#818CF8</color>
+    <!-- Glassmorphism tokens -->
+    <color name="glass_surface">#D9FFFFFF</color>
+    <color name="glass_surface_strong">#F2FFFFFF</color>
+    <color name="glass_surface_soft">#B3FFFFFF</color>
+    <color name="glass_border">#99CBD5E1</color>
+    <color name="glass_border_soft">#66CBD5E1</color>
+    <color name="glass_highlight">#FFFFFFFF</color>
+    <color name="glass_accent_container">#994F46E5</color>
+    <color name="glass_accent_container_soft">#24E0E7FF</color>
+    <color name="glass_backdrop_start">#E9EEFF</color>
+    <color name="glass_backdrop_mid">#F6F3FF</color>
+    <color name="glass_backdrop_end">#DEF1FF</color>
+    <color name="glass_sheet_start">#F2FFFFFF</color>
+    <color name="glass_sheet_end">#DBFFFFFF</color>
+    <color name="splash_background">#1E1B4B</color>
 </resources>

@@ -25,24 +25,27 @@ class ThemeStyleHelper(
             val isNightMode = (resources.configuration.uiMode
                 and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-            val surfaceColor = resources.getColor(R.color.surface, theme)
+            val surfaceColor = resources.getColor(R.color.glass_surface, theme)
+            val glassBorderColor = resources.getColor(R.color.glass_border, theme)
             val backgroundColor = resources.getColor(R.color.background, theme)
             val primaryColor = resources.getColor(R.color.primary, theme)
-            val surfaceVariantColor = resources.getColor(R.color.surface_variant, theme)
+            val surfaceVariantColor = resources.getColor(R.color.glass_surface_soft, theme)
             val dividerColor = resources.getColor(R.color.divider, theme)
             val textPrimaryColor = resources.getColor(R.color.text_primary, theme)
             val textSecondaryColor = resources.getColor(R.color.text_secondary, theme)
 
             binding.fragmentRoot.setBackgroundColor(backgroundColor)
             binding.searchCard.setCardBackgroundColor(surfaceColor)
+            binding.searchCard.strokeWidth = resources.displayMetrics.density.toInt().coerceAtLeast(1)
+            binding.searchCard.setStrokeColor(glassBorderColor)
             binding.bottomSheet.background = null
             binding.bottomSheet.setBackgroundResource(R.drawable.bg_bottom_sheet)
-            binding.locationInfoCard.setCardBackgroundColor(primaryColor)
-            binding.bottomNav.setBackgroundColor(backgroundColor)
+            binding.locationInfoCard.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+            binding.bottomNav.setBackgroundResource(R.drawable.bg_nav_floating)
             binding.routeControlCard.setCardBackgroundColor(surfaceColor)
             binding.routePanel.setCardBackgroundColor(surfaceColor)
 
-            binding.searchResultList.setBackgroundColor(surfaceColor)
+            binding.searchResultList.setBackgroundColor(android.graphics.Color.TRANSPARENT)
             binding.searchTopDivider.setBackgroundColor(dividerColor)
             binding.searchEdit.setTextColor(textPrimaryColor)
             binding.searchEdit.setHintTextColor(resources.getColor(R.color.text_hint, theme))
@@ -56,18 +59,18 @@ class ThemeStyleHelper(
             binding.routeSpeedFabBtn.setColorFilter(primaryColor)
             binding.routeStopFabBtn.setColorFilter(resources.getColor(R.color.error, theme))
 
-            updateButtonBackground(binding.zoomInBtn, surfaceVariantColor)
-            updateButtonBackground(binding.zoomOutBtn, surfaceVariantColor)
-            updateButtonBackground(binding.layerBtn, surfaceVariantColor)
-            updateButtonBackground(binding.locationBtn, primaryColor)
+            updateButtonBackground(binding.zoomInBtn, surfaceVariantColor, glassBorderColor)
+            updateButtonBackground(binding.zoomOutBtn, surfaceVariantColor, glassBorderColor)
+            updateButtonBackground(binding.layerBtn, surfaceVariantColor, glassBorderColor)
+            updateButtonBackground(binding.locationBtn, primaryColor, 0)
 
             binding.zoomInBtn.setColorFilter(textPrimaryColor)
             binding.zoomOutBtn.setColorFilter(textPrimaryColor)
             binding.layerBtn.setColorFilter(textPrimaryColor)
-            binding.locationBtn.setColorFilter(android.graphics.Color.WHITE)
+            binding.locationBtn.setColorFilter(resources.getColor(R.color.on_primary, theme))
 
             binding.fab.backgroundTintList = android.content.res.ColorStateList.valueOf(primaryColor)
-            binding.fab.setColorFilter(android.graphics.Color.WHITE)
+            binding.fab.setColorFilter(resources.getColor(R.color.on_primary, theme))
 
             val navItemColorStateList = android.content.res.ColorStateList(
                 arrayOf(
@@ -79,7 +82,7 @@ class ThemeStyleHelper(
             binding.bottomNav.itemIconTintList = navItemColorStateList
             binding.bottomNav.itemTextColor = navItemColorStateList
 
-            binding.panelTabs.setBackgroundColor(surfaceColor)
+            binding.panelTabs.setBackgroundColor(android.graphics.Color.TRANSPARENT)
             binding.tabLayoutDivider.setBackgroundColor(dividerColor)
             binding.panelTabs.setTabTextColors(
                 resources.getColor(R.color.text_secondary, theme),
@@ -162,11 +165,14 @@ class ThemeStyleHelper(
         }
     }
 
-    private fun updateButtonBackground(button: android.widget.ImageButton, color: Int) {
+    private fun updateButtonBackground(button: android.widget.ImageButton, color: Int, strokeColor: Int) {
         button.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            cornerRadius = 12.dpToPx().toFloat()
+            cornerRadius = 16.dpToPx().toFloat()
             setColor(color)
+            if (strokeColor != 0) {
+                setStroke(1.dpToPx().coerceAtLeast(1), strokeColor)
+            }
         }
     }
 

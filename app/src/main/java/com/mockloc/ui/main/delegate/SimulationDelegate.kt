@@ -3,7 +3,6 @@ package com.mockloc.ui.main.delegate
 import android.Manifest
 import android.content.pm.PackageManager
 import android.view.View
-import android.animation.ObjectAnimator
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -16,7 +15,6 @@ import com.mockloc.ui.main.MainViewModel
 import com.mockloc.ui.main.MapViewModel
 import com.mockloc.ui.main.SimulationViewModel
 import com.mockloc.ui.main.RouteViewModel
-import com.mockloc.core.animation.AnimationManager
 import com.mockloc.util.CoordConverter
 import com.mockloc.util.UIFeedbackHelper
 import timber.log.Timber
@@ -30,7 +28,7 @@ class SimulationDelegate(
     private val binding: FragmentMainBinding
 ) {
     
-    private var idlePulseAnimator: ObjectAnimator? = null
+    private var lastSimulating: Boolean? = null
 
     var onUpdateMarker: ((latLng: com.amap.api.maps.model.LatLng, moveCamera: Boolean) -> Unit)? = null
     var onSaveToHistory: ((latitude: Double, longitude: Double) -> Unit)? = null
@@ -175,25 +173,26 @@ class SimulationDelegate(
     }
     
     fun updateSimulationUI(state: SimulationState, currentTabMode: Int) {
+        // 仅在状态真正变化时更新，避免重复设置图片/文字触发重绘
+        if (lastSimulating == state.isSimulating) return
+        lastSimulating = state.isSimulating
         if (state.isSimulating) {
             binding.fab.setImageResource(R.drawable.ic_fly)
-            binding.fab.imageTintList = null
-            idlePulseAnimator?.cancel()
-            idlePulseAnimator = null
-            binding.statusText.text = "模拟中"
+            binding.fab.imageTintList = fabIconTint()
+            binding.statusText.text = fragment.getString(R.string.simulating)
         } else {
             binding.fab.setImageResource(R.drawable.ic_position)
-            binding.fab.imageTintList = null
-            if (idlePulseAnimator == null) {
-                idlePulseAnimator = AnimationManager.pulseInfinite(binding.fab, 2000)
-            }
-            binding.statusText.text = "未模拟"
+            binding.fab.imageTintList = fabIconTint()
+            binding.statusText.text = fragment.getString(R.string.status_not_simulating)
         }
     }
     
+    private fun fabIconTint() = android.content.res.ColorStateList.valueOf(
+        ContextCompat.getColor(fragment.requireContext(), R.color.on_primary)
+    )
+
     fun cleanup() {
-        idlePulseAnimator?.cancel()
-        idlePulseAnimator = null
+        lastSimulating = null
     }
     
     fun toggleSimulation() {

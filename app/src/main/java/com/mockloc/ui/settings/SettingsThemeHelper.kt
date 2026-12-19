@@ -26,7 +26,8 @@ object SettingsThemeHelper {
             val theme = themedContext.theme
 
             val backgroundColor = resources.getColor(R.color.background, theme)
-            val surfaceColor = resources.getColor(R.color.surface, theme)
+            val surfaceColor = resources.getColor(R.color.glass_surface, theme)
+            val glassBorderColor = resources.getColor(R.color.glass_border, theme)
             val appBarBackgroundColor = resources.getColor(R.color.app_bar_background, theme)
             val primaryColor = resources.getColor(R.color.primary, theme)
             val textPrimaryColor = resources.getColor(R.color.text_primary, theme)
@@ -34,12 +35,12 @@ object SettingsThemeHelper {
             val dividerLightColor = resources.getColor(R.color.divider_light, theme)
             val onPrimaryContainerColor = resources.getColor(R.color.on_primary_container, theme)
 
-            binding.root.setBackgroundColor(backgroundColor)
+            binding.root.setBackgroundResource(R.drawable.bg_glass_backdrop)
             binding.appBar.setBackgroundColor(appBarBackgroundColor)
 
             val nestedScrollView = binding.root.getChildAt(1) as? androidx.core.widget.NestedScrollView
             val contentLayout = nestedScrollView?.getChildAt(0) as? LinearLayout
-            contentLayout?.setBackgroundColor(backgroundColor)
+            contentLayout?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
             binding.toolbar.setTitleTextColor(textPrimaryColor)
             binding.toolbar.navigationIcon?.setTint(textPrimaryColor)
@@ -49,7 +50,8 @@ object SettingsThemeHelper {
                     val child = layout.getChildAt(i)
                     if (child is MaterialCardView) {
                         child.setCardBackgroundColor(surfaceColor)
-                        child.strokeWidth = 0
+                        child.strokeWidth = 1
+                        child.setStrokeColor(glassBorderColor)
                         child.post { child.invalidate() }
                     }
                 }
@@ -57,15 +59,16 @@ object SettingsThemeHelper {
 
             updateSettingsTexts(binding, resources, theme, onPrimaryContainerColor)
             updateDividerColors(binding.root, dividerLightColor, activity.resources.displayMetrics.density)
-            updateIconTints(binding.root, textHintColor)
+            updateIconTints(binding.root, primaryColor, textHintColor)
             updateSeekBarColors(binding, resources, theme)
             updateSwitchColors(binding, resources, theme)
 
             binding.btnResetDefaults?.let { button ->
+                val errorColor = resources.getColor(R.color.error, theme)
                 button.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                button.strokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
-                button.setTextColor(primaryColor)
-                button.iconTint = android.content.res.ColorStateList.valueOf(primaryColor)
+                button.strokeColor = android.content.res.ColorStateList.valueOf(errorColor)
+                button.setTextColor(errorColor)
+                button.iconTint = android.content.res.ColorStateList.valueOf(errorColor)
             }
 
             Timber.d("SettingsActivity view backgrounds updated for theme change")
@@ -160,12 +163,15 @@ object SettingsThemeHelper {
         }
     }
 
-    private fun updateIconTints(view: View, color: Int) {
+    private fun updateIconTints(view: View, iconColor: Int, chevronColor: Int) {
         when (view) {
-            is ImageView -> view.setColorFilter(color)
+            // 图标容器内的图标保持强调色，右侧箭头使用提示色
+            is ImageView -> view.setColorFilter(
+                if (view.parent is android.widget.FrameLayout) iconColor else chevronColor
+            )
             is ViewGroup -> {
                 for (i in 0 until view.childCount) {
-                    updateIconTints(view.getChildAt(i), color)
+                    updateIconTints(view.getChildAt(i), iconColor, chevronColor)
                 }
             }
         }

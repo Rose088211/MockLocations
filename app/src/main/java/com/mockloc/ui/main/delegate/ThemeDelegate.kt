@@ -49,6 +49,8 @@ class ThemeDelegate(
             aMap.mapType = targetMapType
             Timber.d("Map type updated to: ${if (isNightMode) "NIGHT" else "NORMAL"}")
         }
+        // 切换底图会重置地图语言与文字开关，统一重新应用
+        com.mockloc.core.utils.MapLanguage.apply(aMap, fragment.requireContext())
     }
 
     fun updateNightModeStatus(newConfig: Configuration): Boolean {
@@ -108,6 +110,7 @@ class ThemeDelegate(
 
         normalLayer.setOnClickListener {
             aMap.mapType = AMap.MAP_TYPE_NORMAL
+            com.mockloc.core.utils.MapLanguage.apply(aMap, fragment.requireContext())
             setManualLayerSelected(true)
             updateSelection("normal")
             dialog.dismiss()
@@ -115,6 +118,7 @@ class ThemeDelegate(
 
         satelliteLayer.setOnClickListener {
             aMap.mapType = AMap.MAP_TYPE_SATELLITE
+            com.mockloc.core.utils.MapLanguage.apply(aMap, fragment.requireContext())
             setManualLayerSelected(true)
             updateSelection("satellite")
             dialog.dismiss()
@@ -122,6 +126,7 @@ class ThemeDelegate(
 
         nightLayer.setOnClickListener {
             aMap.mapType = AMap.MAP_TYPE_NIGHT
+            com.mockloc.core.utils.MapLanguage.apply(aMap, fragment.requireContext())
             setManualLayerSelected(true)
             updateSelection("night")
             dialog.dismiss()

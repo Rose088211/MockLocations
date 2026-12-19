@@ -97,7 +97,7 @@ class HistoryLayoutBuilder(
         }
 
         searchEditText = EditText(themedContext).apply {
-            hint = "搜索历史"
+            hint = context.getString(R.string.floating_search_history_hint)
             textSize = 14f
             setTextColor(textPrimary)
             setHintTextColor(textHint)
@@ -122,7 +122,7 @@ class HistoryLayoutBuilder(
             setImageResource(R.drawable.ic_close)
             background = null
             setColorFilter(textSecondary)
-            contentDescription = "关闭"
+            contentDescription = context.getString(R.string.desc_close)
             layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
         }.also { topBar.addView(it) }
 
@@ -192,7 +192,7 @@ class HistoryLayoutBuilder(
         }
 
         noRecordText = TextView(context).apply {
-            text = "暂无历史记录"
+            text = context.getString(R.string.floating_no_history)
             textSize = 15f
             setTextColor(ContextCompat.getColor(themedContext, R.color.text_hint))
             gravity = Gravity.CENTER

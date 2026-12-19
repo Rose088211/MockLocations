@@ -76,9 +76,9 @@ class JoystickUiBuilder(
             gravity = Gravity.CENTER
         }
 
-        btnMove = makeCircleBtn(R.drawable.ic_move, "移动").apply { setColorFilter(primaryColor) }
-        btnHistory = makeCircleBtn(R.drawable.ic_history, "历史")
-        btnMap = makeCircleBtn(R.drawable.ic_map, "地图")
+        btnMove = makeCircleBtn(R.drawable.ic_move, context.getString(R.string.floating_move)).apply { setColorFilter(primaryColor) }
+        btnHistory = makeCircleBtn(R.drawable.ic_history, context.getString(R.string.nav_history))
+        btnMap = makeCircleBtn(R.drawable.ic_map, context.getString(R.string.nav_map))
 
         topRow.addView(btnMove, LinearLayout.LayoutParams(ctrlBtnSize, ctrlBtnSize))
         topRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
@@ -101,9 +101,9 @@ class JoystickUiBuilder(
             gravity = Gravity.CENTER
         }
 
-        btnWalk = makeCircleBtn(R.drawable.ic_walk, "步行").apply { setColorFilter(primaryColor) }
-        btnRun = makeCircleBtn(R.drawable.ic_run, "跑步")
-        btnBike = makeCircleBtn(R.drawable.ic_bike, "骑行")
+        btnWalk = makeCircleBtn(R.drawable.ic_walk, context.getString(R.string.speed_walk)).apply { setColorFilter(primaryColor) }
+        btnRun = makeCircleBtn(R.drawable.ic_run, context.getString(R.string.speed_run))
+        btnBike = makeCircleBtn(R.drawable.ic_bike, context.getString(R.string.speed_bike))
 
         bottomRow.addView(btnWalk, LinearLayout.LayoutParams(speedBtnSize, speedBtnSize))
         bottomRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))

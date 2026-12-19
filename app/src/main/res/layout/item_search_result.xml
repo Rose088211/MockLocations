@@ -7,8 +7,8 @@
     android:background="?attr/selectableItemBackground"
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp">
+    android:paddingTop="16dp"
+    android:paddingBottom="16dp">
 
     <!-- 名称 -->
     <TextView
@@ -23,7 +23,7 @@
         app:layout_constraintEnd_toStartOf="@id/distance_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:text="天安门广场" />
+        tools:text="@string/placeholder_address" />
 
     <!-- 地址 -->
     <TextView
@@ -38,7 +38,7 @@
         app:layout_constraintEnd_toStartOf="@id/distance_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/name_text"
-        tools:text="北京市东城区东长安街" />
+        tools:text="@string/placeholder_address" />
 
     <!-- 距离 -->
     <TextView

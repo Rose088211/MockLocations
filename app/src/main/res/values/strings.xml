@@ -255,4 +255,156 @@ v1.5.0 更新：
     <string name="update_info_incomplete">更新信息不完整</string>
     <string name="update_download_failed">下载失败：HTTP %d</string>
     <string name="update_response_empty">响应体为空</string>
+
+    <!-- 通用操作 -->
+    <string name="action_ok">确定</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_delete">删除</string>
+    <string name="action_close">关闭</string>
+
+    <!-- 语言设置 -->
+    <string name="settings_language">语言</string>
+    <string name="settings_language_desc">切换应用显示语言</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="settings_language_chinese">简体中文</string>
+    <string name="settings_language_english">English</string>
+
+    <!-- 主界面状态 -->
+    <string name="status_not_simulating">未模拟</string>
+    <string name="map_init_failed">地图初始化失败</string>
+    <string name="cannot_get_current_location">无法获取当前位置</string>
+    <string name="favorite_already_exists">该位置已在收藏中</string>
+    <string name="favorite_added">已添加到收藏</string>
+    <string name="favorite_add_failed">添加收藏失败</string>
+
+    <!-- 路线 -->
+    <string name="route_point_count">%d 个点</string>
+    <string name="route_marker_start">起</string>
+    <string name="route_marker_end">终</string>
+    <string name="route_label_start">起点</string>
+    <string name="route_label_end">终点</string>
+    <string name="route_label_index">第 %d 个点</string>
+
+    <!-- 内容描述 -->
+    <string name="desc_play">播放</string>
+    <string name="desc_speed">速度</string>
+    <string name="desc_stop">停止</string>
+    <string name="desc_cancel_selection">取消选择</string>
+    <string name="desc_delete_route_point">删除路线点</string>
+    <string name="desc_movement_mode">移动模式</string>
+    <string name="desc_loop">循环</string>
+    <string name="desc_clear">清除</string>
+    <string name="desc_close">关闭</string>
+    <string name="desc_direction_button">方向按钮</string>
+    <string name="desc_play_pause">播放/暂停</string>
+    <string name="desc_speed_switch">速度切换</string>
+    <string name="desc_walk">步行</string>
+    <string name="desc_run">跑步</string>
+    <string name="desc_bike">骑行</string>
+
+    <!-- 悬浮窗 -->
+    <string name="floating_move">移动</string>
+    <string name="floating_history_title">历史记录</string>
+    <string name="floating_map_title">地图</string>
+    <string name="floating_search_history_hint">搜索历史</string>
+    <string name="floating_no_history">暂无历史记录</string>
+    <string name="floating_no_record">暂无记录</string>
+    <string name="floating_mini_map_title">小地图</string>
+    <string name="floating_mini_map_loading">地图加载中...</string>
+    <string name="floating_back_to_location">回到当前位置</string>
+    <string name="floating_confirm_point">确定选点</string>
+    <string name="floating_search_hint">搜索地点</string>
+    <string name="floating_speed_label">%1$s (%2$d km/h)</string>
+
+    <!-- 通知栏 -->
+    <string name="notification_channel_location">定位服务</string>
+    <string name="notification_channel_location_desc">虚拟定位服务运行状态</string>
+    <string name="notification_show_joystick">显示摇杆</string>
+    <string name="notification_hide_joystick">隐藏摇杆</string>
+
+    <!-- 设置对话框 -->
+    <string name="settings_altitude_dialog_title">设置海拔</string>
+    <string name="settings_altitude_dialog_message">请输入海拔高度（米）</string>
+    <string name="settings_interval_title">更新频率</string>
+    <string name="settings_joystick_type_title">摇杆类型</string>
+    <string name="settings_history_expiry_title">有效记录</string>
+    <string name="settings_about_title">关于</string>
+    <string name="settings_check_update">检查更新</string>
+    <string name="settings_checking_update">检查更新中...</string>
+    <string name="settings_current_version">当前版本：%1$s (%2$d)</string>
+    <string name="settings_reset_title">恢复默认设置</string>
+    <string name="settings_reset_message">此操作将清除所有自定义设置并恢复为默认值，是否继续？</string>
+    <string name="settings_reset_done">已恢复默认设置</string>
+    <string name="settings_speed_summary">约 %d km/h</string>
+    <string name="interval_turbo">极速模式</string>
+    <string name="interval_fast">快速模式</string>
+    <string name="interval_standard">标准模式</string>
+    <string name="interval_power_saving">省电模式</string>
+    <string name="joystick_mode_joystick">摇杆模式</string>
+    <string name="joystick_mode_button">按钮模式</string>
+    <string name="history_expiry_option_7">7天有效</string>
+    <string name="history_expiry_option_14">14天有效</string>
+    <string name="history_expiry_option_30">30天有效</string>
+    <string name="history_expiry_option_forever">永久保存</string>
+
+    <!-- 权限引导 -->
+    <string name="permission_guide_title">权限设置</string>
+    <string name="permission_guide_intro">应用需要以下权限才能正常运行：</string>
+    <string name="permission_status_granted">已授权</string>
+    <string name="permission_status_denied">未授权</string>
+    <string name="permission_location_short">定位权限</string>
+    <string name="permission_background_location">后台定位权限</string>
+    <string name="permission_background_location_desc">允许应用在后台运行时定位</string>
+    <string name="permission_overlay_short">悬浮窗权限</string>
+    <string name="permission_overlay_short_desc">用于显示摇杆控制面板</string>
+    <string name="permission_mock_short">模拟定位权限</string>
+    <string name="permission_mock_short_desc">在开发者选项中设置本应用为模拟位置应用</string>
+    <string name="permission_complete">完成</string>
+    <string name="permission_missing_title">权限缺失</string>
+    <string name="permission_missing_message">请先授予以下权限：\n\n%s</string>
+    <string name="permission_tip_title">提示</string>
+    <string name="permission_mock_tip">请手动打开开发者选项，并在"选择模拟位置信息应用"中选择本应用</string>
+    <string name="permission_rationale_title">需要定位权限</string>
+    <string name="permission_rationale_message">虚拟定位功能需要访问您的位置信息。\n\n请允许定位权限以使用此功能。</string>
+    <string name="permission_grant">授予权限</string>
+
+    <!-- 历史记录 / 收藏 -->
+    <string name="history_tab_locations">位置记录</string>
+    <string name="history_tab_searches">搜索记录</string>
+    <string name="history_empty_locations">暂无位置记录</string>
+    <string name="history_empty_locations_desc">开始模拟定位后会自动记录</string>
+    <string name="history_empty_searches">暂无搜索记录</string>
+    <string name="history_empty_searches_desc">在地图上搜索地点后会显示在这里</string>
+    <string name="history_delete_title">删除记录</string>
+    <string name="history_delete_message">确定要删除 "%s" 吗？</string>
+    <string name="search_history_delete_title">删除搜索记录</string>
+    <string name="search_history_delete_message">确定要删除 "%s" 的搜索结果吗？</string>
+    <string name="favorite_delete_title">删除收藏</string>
+    <string name="favorite_delete_message">确定要删除 "%s" 吗？</string>
+
+    <!-- 占位文本 -->
+    <string name="placeholder_location_name">地点名称</string>
+    <string name="placeholder_address">示例地点</string>
+
+    <!-- 更新对话框 -->
+    <string name="update_version_label">新版本：%s</string>
+    <string name="update_file_size_label">文件大小：%s</string>
+    <string name="update_force_required">此版本必须更新</string>
+    <string name="update_downloading">下载中... %d%%</string>
+    <string name="update_download_failed_msg">下载失败：%s</string>
+    <string name="update_install_failed">安装失败：%s</string>
+    <string name="crash_unexpected_restart">应用遇到意外错误，即将重启</string>
+
+    <!-- ?? -->
+    <string name="zoom_in">放大</string>
+    <string name="zoom_out">缩小</string>
+    <string name="route_point_count_zero">0 个点</string>
+    <string name="dialog_coord_hint_valid">请输入有效的坐标</string>
+    <string name="placeholder_search_keyword">搜索关键词</string>
+    <string name="permission_location_usage">用于获取和模拟位置信息</string>
+    <string name="floating_speed_default">步行 (5 km/h)</string>
+    <string name="map_unavailable_title">地图暂不可用</string>
+    <string name="map_unavailable_message">未配置有效的高德 Key，底图无法加载。请在 local.properties 填写 AMAP_API_KEY（需绑定包名与签名）后重新构建。</string>
+    <string name="map_unavailable_short">地图未加载，请检查高德 Key</string>
+    <string name="action_route">路线</string>
 </resources>

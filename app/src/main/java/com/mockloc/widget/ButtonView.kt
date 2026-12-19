@@ -100,7 +100,7 @@ class ButtonView(context: Context) : LinearLayout(context) {
             setColorFilter(iconColor)
             setBackgroundColor(ContextCompat.getColor(context, R.color.transparent))
             setPadding(2, 2, 2, 2)
-            contentDescription = "方向按钮"
+            contentDescription = context.getString(R.string.desc_direction_button)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
         }
     }

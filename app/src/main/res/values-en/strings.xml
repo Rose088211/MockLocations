@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Virtual Location</string>
+
+    <!-- Splash -->
+    <string name="splash_subtitle">Virtual Location · Precise Simulation</string>
+    <string name="splash_error_start_failed">Failed to start, please try again</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_map">Map</string>
+    <string name="nav_history">History</string>
+    <string name="nav_favorite">Favorites</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Screen titles -->
+    <string name="history_title">History</string>
+    <string name="favorite_title">Favorites</string>
+    <string name="settings_title">Settings</string>
+
+    <!-- Main screen -->
+    <string name="search_hint">Search places, addresses…</string>
+    <string name="clear_search">Clear search</string>
+    <string name="current_location">Current location</string>
+    <string name="simulating">Simulating</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_select_location">Select a location</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="input_coords">Enter coords</string>
+    <string name="history">History</string>
+    <string name="favorite">Favorite</string>
+    <string name="copy_coords">Copy coordinates</string>
+    <string name="share_location">Share location</string>
+    <string name="start_simulate">Start simulation</string>
+    <string name="stop_simulate">Stop simulation</string>
+
+    <!-- Toast messages -->
+    <string name="toast_simulation_started">Simulation started</string>
+    <string name="toast_simulation_stopped">Simulation stopped</string>
+    <string name="toast_simulation_start_failed">Failed to start simulation: %s</string>
+    <string name="toast_simulation_stop_failed">Failed to stop simulation: %s</string>
+    <string name="toast_please_select_location">Please select a location first</string>
+    <string name="toast_please_select_location_first">Please select a location on the map first</string>
+    <string name="toast_coordinates_copied">Coordinates copied</string>
+
+    <!-- Route messages -->
+    <string name="toast_need_at_least_2_points">At least 2 route points are required</string>
+    <string name="toast_speed_changed">Speed: %.1fx</string>
+    <string name="toast_teleport_success">Teleported to the new location</string>
+    <string name="toast_teleport_failed">Teleport failed: %s</string>
+    <string name="toast_update_location_failed">Failed to update location: %s</string>
+    <string name="toast_route_point_deleted">Deleted %s</string>
+
+    <!-- Map window messages -->
+    <string name="toast_stopped_simulation">Simulation stopped</string>
+
+    <!-- History messages -->
+    <string name="toast_location_updated">Location updated</string>
+    <string name="toast_location_updated_with_name">Location updated: %s</string>
+
+    <!-- Search messages -->
+    <string name="toast_search_cleared">Search cleared</string>
+
+    <!-- Coordinate dialog -->
+    <string name="dialog_coordinate_confirm">OK</string>
+    <string name="dialog_coordinate_cancel">Cancel</string>
+    <string name="toast_coordinate_out_of_range">Coordinates are out of range</string>
+    <string name="toast_coordinate_format_error">Invalid coordinate format</string>
+
+    <!-- Settings messages -->
+    <string name="toast_already_latest_version">You are already on the latest version</string>
+    <string name="toast_check_update_failed">Failed to check for updates: %s</string>
+
+    <!-- Joystick -->
+    <string name="move_control">Movement control</string>
+    <string name="speed_walk">Walk</string>
+    <string name="speed_run">Run</string>
+    <string name="speed_bike">Bike</string>
+
+    <!-- Floating windows -->
+    <string name="floating_joystick">Joystick</string>
+    <string name="floating_map">Mini map</string>
+    <string name="floating_history">History</string>
+
+    <!-- Settings -->
+    <string name="settings_move">Movement</string>
+    <string name="settings_location">Location</string>
+    <string name="settings_other">Other</string>
+    <string name="walk_speed">Walking speed</string>
+    <string name="run_speed">Running speed</string>
+    <string name="bike_speed">Cycling speed</string>
+    <string name="altitude">Altitude</string>
+    <string name="random_offset">Random offset</string>
+    <string name="joystick_type">Joystick type</string>
+    <string name="history_expire">History retention</string>
+    <string name="log_enabled">Logging</string>
+    <string name="about">About</string>
+
+    <!-- Settings details -->
+    <string name="settings_movement">Movement</string>
+    <string name="settings_walking_speed">Walking speed</string>
+    <string name="settings_walking_speed_desc">About 5 km/h</string>
+    <string name="settings_running_speed">Running speed</string>
+    <string name="settings_running_speed_desc">About 12 km/h</string>
+    <string name="settings_cycling_speed">Cycling speed</string>
+    <string name="settings_cycling_speed_desc">About 20 km/h</string>
+    <string name="settings_altitude">Altitude</string>
+    <string name="settings_altitude_desc">Altitude of simulated positions</string>
+    <string name="settings_random_offset">Random offset</string>
+    <string name="settings_random_offset_desc">Makes positions more realistic</string>
+    <string name="settings_joystick_type">Joystick type</string>
+    <string name="settings_joystick_type_fixed">Fixed</string>
+    <string name="settings_joystick_haptic">Haptic feedback</string>
+    <string name="settings_joystick_haptic_desc">Vibrate while dragging the joystick</string>
+    <string name="settings_history_expiry">History retention</string>
+    <string name="settings_history_expiry_7days">7 days</string>
+    <string name="settings_log">Logging</string>
+    <string name="settings_log_desc">Enable debug logs</string>
+    <string name="settings_auto_start">Start on boot</string>
+    <string name="settings_auto_start_desc">Restore the last simulated location after boot</string>
+    <string name="settings_about">About the app</string>
+    <string name="settings_about_desc">Version 1.7.0</string>
+    <string name="about_message" formatted="false">Virtual Location v1.7.0
+
+Built with Kotlin and the AMap SDK
+Change your device location without root access
+
+Features:
+• Virtual location (GCJ-02 / WGS-84 / BD-09)
+• Joystick movement control
+• Smart search (20 km by default, expands to 50 km)
+• Automatic update checks
+• History management
+• Favorite locations
+• One-tap search clearing
+• Floating window quick switch
+• Two-step confirmation in app / one tap in the floating window
+• Route simulation with loop playback
+
+v1.7.0:
+• Dependency injection cleanup: shared Koin singletons for repositories
+• HistoryCleanupHelper uses the Koin LocationRepository singleton
+• WindowControllerFactory uses the Koin SearchRepository/LocationRepository singletons
+• RouteViewModel takes RouteRepository via constructor injection
+• HistoryActivity uses the Koin SearchRepository singleton to avoid leaks
+• Removed duplicate roundCoordinate() implementations (3 → 1)
+• Removed unused safeExecute() and safeExecuteSuspend() (60 lines)
+• Fixed a race condition in SimulationController with synchronized blocks
+• Simplified KoinJavaComponent type inference
+• Fixed the moveJob.cancel() race condition
+• Route control window shows the speed in the button text instead of a Toast (Android 11+ background limits)
+• About 90 lines of redundant code removed
+• Only one Repository instance exists at runtime
+• Prevented PoiSearchHelper from leaking the Activity context
+• Improved testability and maintainability
+
+v1.6.1:
+• Fixed the update prompt still appearing after an upgrade
+• Improved UpdateChecker caching with version validation
+• Avoided repeated update dialogs during the cooldown period
+• Automatically cleans expired cache
+
+v1.6.0:
+• Architecture: MainFragment split with the delegate pattern (1157 → 735 lines)
+• Five new delegates: Search / Simulation / RouteEdit / Theme / Dialog
+• ServiceConnector bridge using flatMapLatest for the service lifecycle
+• MapDelegate reuses map logic and removes duplicated code
+• Route control floating window and route playback engine
+• Complete SavedRoute data layer
+• State chain: Service → Connector → ViewModel → Fragment/Delegate
+• Camera move throttling (500 ms) and reverse geocoding throttling (3 s)
+• Fixed the route FAB state, BottomSheet position and camera tracking
+• Removed 921 lines of unused utilities (67 → 62 Kotlin files)
+• LocationService reduced from about 600 to 478 lines
+• New unit tests: MapUtilsTest, PrefsConfigTest, DataEntityTest
+
+v1.5.1:
+• Fixed point selection in the floating map not taking effect
+• Fixed history item simulation not taking effect
+• Fixed swapped lat/lng in setPositionWgs84
+• Unified position APIs to (lat, lng)
+• Stronger coordinate validation for joystick and route simulation
+• Triple validation in setLocation (0.0 / NaN / range checks)
+• Improved update dialog UI with an inline progress bar
+
+v1.5.0:
+• Added route simulation and loop playback
+• Fixed the start-point jump bug in loop playback
+• Improved camera following during route simulation
+• Asynchronous database cleanup for smoother performance</string>
+
+    <!-- Permissions -->
+    <string name="permission_location">Location permission</string>
+    <string name="permission_location_desc">Location permission is required to simulate positions</string>
+    <string name="permission_overlay">Overlay permission</string>
+    <string name="permission_overlay_desc">Overlay permission is required to show the control panel</string>
+    <string name="permission_mock">Mock location permission</string>
+    <string name="permission_mock_desc">Enable "Allow mock locations" in developer options</string>
+
+    <!-- Hints -->
+    <string name="copied">Copied to clipboard</string>
+    <string name="location_set">Location set</string>
+    <string name="simulate_started">Simulation started</string>
+    <string name="simulate_stopped">Simulation stopped</string>
+    <string name="no_history">No history yet</string>
+    <string name="no_favorite">No favorites yet</string>
+
+    <!-- Units -->
+    <string name="unit_meter">m</string>
+    <string name="unit_km_h">km/h</string>
+    <string name="unit_day">days</string>
+
+    <!-- Update dialog -->
+    <string name="update_title">New version available</string>
+    <string name="update_content_label">What is new:</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_now">Update now</string>
+
+    <!-- Map layers -->
+    <string name="map_layers_title">Map type</string>
+    <string name="map_type_standard">Standard</string>
+    <string name="map_type_satellite">Satellite</string>
+    <string name="map_type_night">Night</string>
+
+    <!-- BottomSheet tabs -->
+    <string name="tab_single_point">Single point</string>
+    <string name="tab_route_simulation">Route simulation</string>
+
+    <!-- PoiSearchHelper error messages -->
+    <string name="poi_error_invalid_key">Invalid API key, please contact the developer</string>
+    <string name="poi_error_too_frequent">Too many requests, please try again later</string>
+    <string name="poi_error_service_error">Service error, please try again later</string>
+    <string name="poi_error_key_expired">API key is invalid or expired</string>
+    <string name="poi_error_service_unavailable">Service unavailable</string>
+    <string name="poi_error_request_too_frequent">Too many requests</string>
+    <string name="poi_error_network_failed">Network connection failed</string>
+    <string name="poi_error_timeout">Timed out, please check your network</string>
+    <string name="poi_error_default">Request failed (error code: %d)</string>
+
+    <!-- CrashHandler messages -->
+    <string name="crash_connect_failed">Network connection failed, please check your network settings</string>
+    <string name="crash_timeout">Request timed out, please try again later</string>
+    <string name="crash_io_error">Failed to read data, please try again</string>
+    <string name="crash_permission_denied">Permission denied, please grant the required permissions in settings</string>
+    <string name="crash_out_of_memory">Out of memory, please close other apps and try again</string>
+    <string name="crash_illegal_state">Operation failed, please restart the app</string>
+    <string name="crash_unknown_error">The app encountered an unexpected error and will restart</string>
+    <string name="crash_default_error">Operation failed</string>
+
+    <!-- UpdateChecker error messages -->
+    <string name="update_check_failed">Failed to check for updates: HTTP %d</string>
+    <string name="update_info_empty">Update information is empty</string>
+    <string name="update_info_incomplete">Update information is incomplete</string>
+    <string name="update_download_failed">Download failed: HTTP %d</string>
+    <string name="update_response_empty">Empty response body</string>
+
+    <!-- Common actions -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_close">Close</string>
+
+    <!-- Language settings -->
+    <string name="settings_language">Language</string>
+    <string name="settings_language_desc">Change the app display language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_chinese">简体中文</string>
+    <string name="settings_language_english">English</string>
+
+    <!-- Main screen status -->
+    <string name="status_not_simulating">Not simulating</string>
+    <string name="map_init_failed">Failed to initialize the map</string>
+    <string name="cannot_get_current_location">Unable to get the current location</string>
+    <string name="favorite_already_exists">This location is already in favorites</string>
+    <string name="favorite_added">Added to favorites</string>
+    <string name="favorite_add_failed">Failed to add favorite</string>
+
+    <!-- Route -->
+    <string name="route_point_count">%d points</string>
+    <string name="route_marker_start">S</string>
+    <string name="route_marker_end">E</string>
+    <string name="route_label_start">Start point</string>
+    <string name="route_label_end">End point</string>
+    <string name="route_label_index">Point %d</string>
+
+    <!-- Content descriptions -->
+    <string name="desc_play">Play</string>
+    <string name="desc_speed">Speed</string>
+    <string name="desc_stop">Stop</string>
+    <string name="desc_cancel_selection">Cancel selection</string>
+    <string name="desc_delete_route_point">Delete route point</string>
+    <string name="desc_movement_mode">Movement mode</string>
+    <string name="desc_loop">Loop</string>
+    <string name="desc_clear">Clear</string>
+    <string name="desc_close">Close</string>
+    <string name="desc_direction_button">Direction button</string>
+    <string name="desc_play_pause">Play/pause</string>
+    <string name="desc_speed_switch">Change speed</string>
+    <string name="desc_walk">Walk</string>
+    <string name="desc_run">Run</string>
+    <string name="desc_bike">Bike</string>
+
+    <!-- Floating windows -->
+    <string name="floating_move">Move</string>
+    <string name="floating_history_title">History</string>
+    <string name="floating_map_title">Map</string>
+    <string name="floating_search_history_hint">Search history</string>
+    <string name="floating_no_history">No history yet</string>
+    <string name="floating_no_record">No records</string>
+    <string name="floating_mini_map_title">Mini map</string>
+    <string name="floating_mini_map_loading">Loading map…</string>
+    <string name="floating_back_to_location">Back to current location</string>
+    <string name="floating_confirm_point">Confirm point</string>
+    <string name="floating_search_hint">Search places</string>
+    <string name="floating_speed_label">%1$s (%2$d km/h)</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_location">Location service</string>
+    <string name="notification_channel_location_desc">Virtual location service status</string>
+    <string name="notification_show_joystick">Show joystick</string>
+    <string name="notification_hide_joystick">Hide joystick</string>
+
+    <!-- Settings dialogs -->
+    <string name="settings_altitude_dialog_title">Set altitude</string>
+    <string name="settings_altitude_dialog_message">Enter the altitude in meters</string>
+    <string name="settings_interval_title">Update frequency</string>
+    <string name="settings_joystick_type_title">Joystick type</string>
+    <string name="settings_history_expiry_title">History retention</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_check_update">Check for updates</string>
+    <string name="settings_checking_update">Checking for updates…</string>
+    <string name="settings_current_version">Current version: %1$s (%2$d)</string>
+    <string name="settings_reset_title">Restore defaults</string>
+    <string name="settings_reset_message">This will clear all custom settings and restore the defaults. Continue?</string>
+    <string name="settings_reset_done">Defaults restored</string>
+    <string name="settings_speed_summary">About %d km/h</string>
+    <string name="interval_turbo">Turbo</string>
+    <string name="interval_fast">Fast</string>
+    <string name="interval_standard">Standard</string>
+    <string name="interval_power_saving">Power saving</string>
+    <string name="joystick_mode_joystick">Joystick</string>
+    <string name="joystick_mode_button">Buttons</string>
+    <string name="history_expiry_option_7">Keep 7 days</string>
+    <string name="history_expiry_option_14">Keep 14 days</string>
+    <string name="history_expiry_option_30">Keep 30 days</string>
+    <string name="history_expiry_option_forever">Keep forever</string>
+
+    <!-- Permission guide -->
+    <string name="permission_guide_title">Permissions</string>
+    <string name="permission_guide_intro">The app needs the following permissions to work properly:</string>
+    <string name="permission_status_granted">Granted</string>
+    <string name="permission_status_denied">Not granted</string>
+    <string name="permission_location_short">Location</string>
+    <string name="permission_background_location">Background location</string>
+    <string name="permission_background_location_desc">Allow location access while running in the background</string>
+    <string name="permission_overlay_short">Display over other apps</string>
+    <string name="permission_overlay_short_desc">Needed to show the joystick control panel</string>
+    <string name="permission_mock_short">Mock location</string>
+    <string name="permission_mock_short_desc">Set this app as the mock location app in developer options</string>
+    <string name="permission_complete">Done</string>
+    <string name="permission_missing_title">Missing permissions</string>
+    <string name="permission_missing_message">Please grant the following permissions first:\n\n%s</string>
+    <string name="permission_tip_title">Notice</string>
+    <string name="permission_mock_tip">Open developer options manually and select this app under "Select mock location app"</string>
+    <string name="permission_rationale_title">Location permission required</string>
+    <string name="permission_rationale_message">Virtual location needs access to your location.\n\nPlease allow location access to use this feature.</string>
+    <string name="permission_grant">Grant permission</string>
+
+    <!-- History / favorites -->
+    <string name="history_tab_locations">Locations</string>
+    <string name="history_tab_searches">Searches</string>
+    <string name="history_empty_locations">No locations yet</string>
+    <string name="history_empty_locations_desc">Locations are recorded automatically once simulation starts</string>
+    <string name="history_empty_searches">No searches yet</string>
+    <string name="history_empty_searches_desc">Searches made on the map will appear here</string>
+    <string name="history_delete_title">Delete record</string>
+    <string name="history_delete_message">Delete "%s"?</string>
+    <string name="search_history_delete_title">Delete search record</string>
+    <string name="search_history_delete_message">Delete the search results for "%s"?</string>
+    <string name="favorite_delete_title">Delete favorite</string>
+    <string name="favorite_delete_message">Delete "%s"?</string>
+
+    <!-- Placeholders -->
+    <string name="placeholder_location_name">Location name</string>
+    <string name="placeholder_address">Sample location</string>
+
+    <!-- Update dialog -->
+    <string name="update_version_label">New version: %s</string>
+    <string name="update_file_size_label">File size: %s</string>
+    <string name="update_force_required">This update is required</string>
+    <string name="update_downloading">Downloading… %d%%</string>
+    <string name="update_download_failed_msg">Download failed: %s</string>
+    <string name="update_install_failed">Installation failed: %s</string>
+    <string name="crash_unexpected_restart">The app encountered an unexpected error and will restart</string>
+
+    <!-- Additional -->
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="route_point_count_zero">0 points</string>
+    <string name="dialog_coord_hint_valid">Enter valid coordinates</string>
+    <string name="placeholder_search_keyword">Search keyword</string>
+    <string name="permission_location_usage">Used to read and simulate location</string>
+    <string name="floating_speed_default">Walk (5 km/h)</string>
+    <string name="map_unavailable_title">Map unavailable</string>
+    <string name="map_unavailable_message">No valid AMap key is configured, so map tiles cannot load. Set AMAP_API_KEY in local.properties (bound to this package name and signing key) and rebuild.</string>
+    <string name="map_unavailable_short">Map not loaded. Please check the AMap key.</string>
+    <string name="action_route">Route</string>
+</resources>

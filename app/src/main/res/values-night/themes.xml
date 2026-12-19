@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 夜间模式主题 - 继承 Material3 Dark -->
+    <!-- Base application theme - Modern Material 3 -->
     <style name="Theme.VirtualLocation" parent="Theme.Material3.Dark.NoActionBar">
 
         <!-- Primary brand colors -->
@@ -27,11 +27,9 @@
         <item name="colorErrorContainer">@color/error_container</item>
         <item name="colorOnErrorContainer">@color/on_error_container</item>
 
-        <!-- Background colors -->
+        <!-- Background / surface colors -->
         <item name="android:colorBackground">@color/background</item>
         <item name="colorOnBackground">@color/on_background</item>
-
-        <!-- Surface colors -->
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/on_surface</item>
         <item name="colorSurfaceVariant">@color/surface_variant</item>
@@ -51,14 +49,12 @@
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_hint</item>
 
-        <!-- Status bar - 夜间模式使用浅色图标（深色背景上） -->
+        <!-- Status bar - edge to edge -->
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-
-        <!-- Enable edge-to-edge -->
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
 
-        <!-- Navigation bar - 夜间模式使用浅色图标 -->
+        <!-- Navigation bar -->
         <item name="android:navigationBarColor">@color/surface</item>
         <item name="android:windowLightNavigationBar">false</item>
 
@@ -67,98 +63,293 @@
         <item name="windowNoTitle">true</item>
 
         <!-- Ripple effect -->
-        <item name="colorControlHighlight">@color/primary_light</item>
+        <item name="colorControlHighlight">@color/primary_container</item>
+        <item name="colorControlActivated">@color/primary</item>
+        <item name="colorAccent">@color/primary</item>
+
+        <!-- Shape system -->
+        <item name="materialCardViewStyle">@style/Widget.VirtualLocation.Card</item>
+        <item name="materialButtonStyle">@style/Widget.VirtualLocation.Button.Primary</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.VirtualLocation.Dialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.VirtualLocation.BottomSheetDialog</item>
     </style>
 
-    <!-- Card style - 夜间模式 -->
-    <style name="Widget.VirtualLocation.Card" parent="Widget.Material3.CardView.Elevated">
+    <!-- ==================== Cards ==================== -->
+    <style name="Widget.VirtualLocation.Card" parent="Widget.Material3.CardView.Outlined">
         <item name="cardBackgroundColor">@color/surface</item>
-        <item name="cardCornerRadius">16dp</item>
-        <item name="cardElevation">4dp</item>
+        <item name="cardCornerRadius">20dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/glass_border</item>
     </style>
 
-    <!-- Button styles - 夜间模式 -->
+    <style name="Widget.VirtualLocation.Card.Muted" parent="Widget.VirtualLocation.Card">
+        <item name="cardBackgroundColor">@color/surface_variant</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <style name="Widget.VirtualLocation.Card.Hero" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">@android:color/transparent</item>
+        <item name="cardCornerRadius">24dp</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
+    <!-- ==================== Buttons ==================== -->
     <style name="Widget.VirtualLocation.Button.Primary" parent="Widget.Material3.Button">
         <item name="backgroundTint">@color/primary</item>
-        <item name="android:textColor">@android:color/white</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
     <style name="Widget.VirtualLocation.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="strokeColor">@color/primary</item>
-        <item name="android:textColor">@color/primary</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="strokeColor">@color/glass_border</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
-    <!-- FAB style - 夜间模式 -->
+    <style name="Widget.VirtualLocation.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="backgroundTint">@color/primary_container</item>
+        <item name="android:textColor">@color/on_primary_container</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Widget.VirtualLocation.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/primary</item>
+        <item name="cornerRadius">14dp</item>
+    </style>
+
+    <!-- ==================== FAB ==================== -->
     <style name="Widget.VirtualLocation.FAB" parent="Widget.Material3.FloatingActionButton.Primary">
         <item name="backgroundTint">@color/primary</item>
-        <item name="tint">@android:color/white</item>
+        <item name="tint">@color/on_primary</item>
         <item name="fabSize">normal</item>
-        <item name="elevation">8dp</item>
+        <item name="elevation">6dp</item>
     </style>
 
-    <!-- Mode Choice Chip style - 夜间模式 -->
-    <style name="Widget.VirtualLocation.Chip.ModeChoice" parent="Widget.Material3.Chip.Input">
+    <!-- ==================== Chips ==================== -->
+    <style name="Widget.VirtualLocation.Chip.ModeChoice" parent="Widget.Material3.Chip.Filter">
         <item name="chipBackgroundColor">@color/chip_mode_choice_bg_selector</item>
         <item name="android:textColor">@color/chip_mode_choice_text_selector</item>
         <item name="chipStrokeWidth">0dp</item>
-        <item name="chipCornerRadius">18dp</item>
-        <item name="chipMinHeight">32dp</item>
+        <item name="chipCornerRadius">14dp</item>
+        <item name="chipMinHeight">36dp</item>
         <item name="chipMinTouchTargetSize">0dp</item>
-        <item name="android:minHeight">32dp</item>
+        <item name="android:minHeight">36dp</item>
         <item name="chipIconVisible">false</item>
-        <item name="chipIconSize">0dp</item>
-        <item name="iconStartPadding">0dp</item>
-        <item name="iconEndPadding">0dp</item>
-        <item name="closeIconVisible">false</item>
-        <item name="closeIconSize">0dp</item>
-        <item name="closeIconStartPadding">0dp</item>
-        <item name="closeIconEndPadding">0dp</item>
         <item name="checkedIconVisible">false</item>
-        <item name="checkedIconSize">0dp</item>
-        <item name="chipStartPadding">12dp</item>
-        <item name="chipEndPadding">12dp</item>
+        <item name="closeIconVisible">false</item>
+        <item name="chipStartPadding">14dp</item>
+        <item name="chipEndPadding">14dp</item>
         <item name="shapeAppearance">@style/ShapeAppearance.VirtualLocation.Chip</item>
     </style>
 
-    <!-- Speed Chip style - 夜间模式 -->
+    <style name="ShapeAppearance.VirtualLocation.Chip" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">14dp</item>
+    </style>
+
     <style name="Widget.VirtualLocation.Chip.Speed" parent="Widget.Material3.Chip.Filter">
         <item name="chipBackgroundColor">@color/chip_mode_choice_bg_selector</item>
         <item name="android:textColor">@color/chip_mode_choice_text_selector</item>
         <item name="chipStrokeWidth">0dp</item>
         <item name="chipMinTouchTargetSize">0dp</item>
+        <item name="chipMinHeight">30dp</item>
+        <item name="android:minHeight">30dp</item>
         <item name="chipIconVisible">false</item>
-        <item name="chipIconSize">0dp</item>
-        <item name="iconStartPadding">0dp</item>
-        <item name="iconEndPadding">0dp</item>
-        <item name="closeIconVisible">false</item>
-        <item name="closeIconSize">0dp</item>
-        <item name="closeIconStartPadding">0dp</item>
-        <item name="closeIconEndPadding">0dp</item>
         <item name="checkedIconVisible">false</item>
-        <item name="chipStartPadding">4dp</item>
-        <item name="chipEndPadding">4dp</item>
-        <item name="chipCornerRadius">13dp</item>
+        <item name="closeIconVisible">false</item>
+        <item name="chipStartPadding">2dp</item>
+        <item name="chipEndPadding">2dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="chipCornerRadius">15dp</item>
     </style>
 
-    <!-- BottomSheet style - 夜间模式 -->
+    <style name="CircularFAB" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- ==================== Typography ==================== -->
+    <style name="TextAppearance.VirtualLocation.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">57sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="lineHeight">64dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">45sp</item>
+        <item name="lineHeight">52dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">36sp</item>
+        <item name="lineHeight">44dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">32sp</item>
+        <item name="lineHeight">40dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">28sp</item>
+        <item name="lineHeight">36dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">24sp</item>
+        <item name="lineHeight">32dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">22sp</item>
+        <item name="lineHeight">28dp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="lineHeight">24dp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="lineHeight">20dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="lineHeight">24dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="lineHeight">20dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textColor">@color/text_hint</item>
+        <item name="android:textSize">12sp</item>
+        <item name="lineHeight">16dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="lineHeight">20dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">12sp</item>
+        <item name="lineHeight">16dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textColor">@color/text_hint</item>
+        <item name="android:textSize">11sp</item>
+        <item name="lineHeight">16dp</item>
+    </style>
+
+    <!-- 鐠囶厺绠熼崠鏍у焼閸?-->
+    <style name="TextAppearance.VirtualLocation.PageTitle" parent="TextAppearance.VirtualLocation.HeadlineSmall" />
+    <style name="TextAppearance.VirtualLocation.SectionTitle" parent="TextAppearance.VirtualLocation.TitleLarge" />
+    <style name="TextAppearance.VirtualLocation.CardTitle" parent="TextAppearance.VirtualLocation.TitleMedium" />
+    <style name="TextAppearance.VirtualLocation.ButtonText" parent="TextAppearance.VirtualLocation.LabelLarge" />
+    <style name="TextAppearance.VirtualLocation.Caption" parent="TextAppearance.VirtualLocation.BodySmall" />
+    <style name="TextAppearance.VirtualLocation.CoordinateValue" parent="TextAppearance.VirtualLocation.BodyLarge">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.SectionLabel" parent="TextAppearance.VirtualLocation.LabelMedium">
+        <item name="android:textColor">@color/text_hint</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.14</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 閸氭垵鎮楅崗鐓庮啇閸掝偄鎮?-->
+    <style name="TextAppearance.VirtualLocation.Title" parent="TextAppearance.VirtualLocation.TitleLarge" />
+    <style name="TextAppearance.VirtualLocation.Subtitle" parent="TextAppearance.VirtualLocation.TitleMedium" />
+    <style name="TextAppearance.VirtualLocation.Body" parent="TextAppearance.VirtualLocation.BodyMedium" />
+
+    <!-- ==================== Bottom sheet ==================== -->
     <style name="Widget.VirtualLocation.BottomSheet" parent="Widget.Material3.BottomSheet">
         <item name="backgroundTint">@color/surface</item>
         <item name="shapeAppearance">@style/ShapeAppearance.VirtualLocation.BottomSheet</item>
     </style>
 
-    <!-- Dialog style - 夜间模式 -->
-    <style name="ThemeOverlay.VirtualLocation.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorSurface">@color/surface</item>
+    <style name="ShapeAppearance.VirtualLocation.BottomSheet" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
     </style>
 
-    <!-- 坐标输入对话框主题 - 夜间模式 -->
+    <style name="ThemeOverlay.VirtualLocation.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.VirtualLocation.BottomSheet</item>
+    </style>
+
+    <!-- ==================== Tabs ==================== -->
+    <style name="Widget.VirtualLocation.Tabs" parent="Widget.Material3.TabLayout">
+        <item name="tabIndicatorColor">@color/primary</item>
+        <item name="tabIndicatorHeight">3dp</item>
+        <item name="tabIndicatorFullWidth">false</item>
+        <item name="tabSelectedTextColor">@color/primary</item>
+        <item name="tabTextColor">@color/text_hint</item>
+        <item name="tabRippleColor">@android:color/transparent</item>
+        <item name="tabTextAppearance">@style/TextAppearance.VirtualLocation.TabText</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.TabText" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <!-- ==================== Dialogs ==================== -->
+    <style name="ThemeOverlay.VirtualLocation.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorSurface">@color/glass_surface_strong</item>
+        <item name="android:colorBackground">@color/glass_surface_strong</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.VirtualLocation.DialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/TextAppearance.VirtualLocation.BodyMedium</item>
+        <item name="dialogCornerRadius">24dp</item>
+    </style>
+
+    <style name="TextAppearance.VirtualLocation.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
     <style name="InputCoordsDialogTheme" parent="Theme.Material3.Dark.Dialog.Alert">
-        <item name="colorSurface">@color/surface</item>
-        <item name="android:colorBackground">@color/surface</item>
-        <item name="android:windowBackground">@color/surface</item>
+        <item name="colorSurface">@color/glass_surface_strong</item>
+        <item name="android:colorBackground">@color/glass_surface_strong</item>
+        <item name="android:windowBackground">@drawable/bg_glass_dialog</item>
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnSurface">@color/text_secondary</item>
         <item name="materialButtonStyle">@style/InputCoordsDialogButton</item>
@@ -167,48 +358,69 @@
 
     <style name="InputCoordsDialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
         <item name="backgroundTint">@color/surface_variant</item>
-        <item name="rippleColor">@color/primary_light</item>
-        <item name="cornerRadius">8dp</item>
+        <item name="rippleColor">@color/primary_container</item>
+        <item name="cornerRadius">12dp</item>
     </style>
 
-    <!-- 底部导航栏样式 - 夜间模式 -->
+    <!-- ==================== Bottom navigation ==================== -->
     <style name="BottomNavigationViewStyle" parent="Widget.Material3.BottomNavigationView">
         <item name="itemBackground">@drawable/nav_item_background</item>
+        <item name="itemIconTint">@color/nav_item_color</item>
+        <item name="itemTextColor">@color/nav_item_color</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.VirtualLocation.NavIndicator</item>
+        <item name="labelVisibilityMode">labeled</item>
     </style>
 
-    <!-- SwitchMaterial 自定义样式 - 夜间模式 -->
+    <style name="Widget.VirtualLocation.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/nav_item_selected_background</item>
+        <item name="android:width">56dp</item>
+        <item name="android:height">30dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.VirtualLocation.Chip</item>
+    </style>
+
+    <!-- ==================== Switch ==================== -->
     <style name="Widget.VirtualLocation.Switch" parent="Widget.Material3.CompoundButton.Switch">
         <item name="trackTint">@color/text_hint</item>
         <item name="trackDecorationTint">@color/surface_variant</item>
         <item name="thumbTint">@color/surface_variant</item>
     </style>
 
-    <!-- 恢复默认设置对话框主题 - 夜间模式 -->
+    <!-- ==================== Reset defaults dialog ==================== -->
     <style name="ResetDefaultsDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorPrimary">@color/error</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="android:colorBackground">@color/surface</item>
+        <item name="colorSurface">@color/glass_surface_strong</item>
+        <item name="android:colorBackground">@color/glass_surface_strong</item>
         <item name="materialAlertDialogTitleTextStyle">@style/ResetDefaultsDialogTitle</item>
-        <item name="dialogCornerRadius">16dp</item>
+        <item name="dialogCornerRadius">24dp</item>
     </style>
 
     <style name="ResetDefaultsDialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:textColor">@color/error</item>
-        <item name="android:textSize">18sp</item>
+        <item name="android:textSize">19sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
-    <!-- 通用圆角对话框主题 - 夜间模式 -->
     <style name="RoundedDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorPrimary">@color/primary</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="android:colorBackground">@color/surface</item>
-        <item name="dialogCornerRadius">16dp</item>
+        <item name="colorAccent">@color/primary</item>
+        <item name="colorControlActivated">@color/primary</item>
+        <item name="colorControlHighlight">@color/primary_container</item>
+        <item name="colorSurface">@color/glass_surface_strong</item>
+        <item name="android:colorBackground">@color/glass_surface_strong</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.VirtualLocation.DialogTitle</item>
+        <item name="dialogCornerRadius">24dp</item>
     </style>
 
-    <!-- 启动页主题 - 夜间模式（API 30及以下） -->
+    <!-- ==================== Splash ==================== -->
     <style name="Theme.VirtualLocation.Splash" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowBackground">@drawable/bg_splash_gradient</item>
         <item name="android:windowFullscreen">true</item>
+    </style>
+
+    <!-- ==================== Misc ==================== -->
+    <style name="Widget.VirtualLocation.SectionHeader" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.VirtualLocation.SectionLabel</item>
     </style>
 </resources>

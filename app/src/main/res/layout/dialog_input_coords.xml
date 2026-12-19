@@ -4,17 +4,20 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:paddingStart="4dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="4dp">
 
         <!-- 坐标系选择 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/surface_variant"
-            app:cardCornerRadius="10dp"
+            app:cardBackgroundColor="@color/glass_surface_soft"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/divider">
+            app:strokeColor="@color/glass_border">
 
         <RadioGroup
             android:id="@+id/radio_group_coordinate_system"
@@ -85,11 +88,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:hint="纬度"
+            android:hint="@string/latitude"
             app:boxCornerRadiusBottomEnd="10dp"
             app:boxCornerRadiusBottomStart="10dp"
             app:boxCornerRadiusTopEnd="10dp"
-            app:boxCornerRadiusTopStart="10dp"
+            app:boxCornerRadiusTopStart="14dp"
             app:errorEnabled="true"
             app:helperText="-90.0 ~ 90.0"
             app:helperTextTextColor="@color/text_hint"
@@ -114,11 +117,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:hint="经度"
+            android:hint="@string/longitude"
             app:boxCornerRadiusBottomEnd="10dp"
             app:boxCornerRadiusBottomStart="10dp"
             app:boxCornerRadiusTopEnd="10dp"
-            app:boxCornerRadiusTopStart="10dp"
+            app:boxCornerRadiusTopStart="14dp"
             app:errorEnabled="true"
             app:helperText="-180.0 ~ 180.0"
             app:helperTextTextColor="@color/text_hint"
@@ -143,7 +146,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
             android:gravity="center"
-            android:text="请输入有效的坐标"
+            android:text="@string/dialog_coord_hint_valid"
             android:textColor="@color/text_hint"
             android:textSize="10sp"
             android:visibility="gone" />

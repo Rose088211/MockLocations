@@ -53,7 +53,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 高德地图 Key
-        manifestPlaceholders["AMAP_KEY"] = localProps.getProperty("AMAP_API_KEY", "")
+        val amapKey = localProps.getProperty("AMAP_API_KEY", "")
+        manifestPlaceholders["AMAP_KEY"] = amapKey
+        buildConfigField("String", "AMAP_API_KEY", "\"$amapKey\"")
         
         // ✅ Room schema 导出目录配置
         javaCompileOptions {

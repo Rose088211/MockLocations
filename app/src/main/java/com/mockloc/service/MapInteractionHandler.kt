@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.core.content.ContextCompat
 import com.amap.api.maps.model.LatLng
 import com.mockloc.R
-import com.mockloc.core.animation.AnimationManager
 import com.mockloc.core.utils.MapUtils  // ✅ 冲突已解决（原 util/MapUtils 已重命名为 CoordConverter）
 import com.mockloc.util.CoordConverter
 import com.mockloc.util.PrefsConfig
@@ -40,7 +39,7 @@ class MapInteractionHandler(
         isPositionConfirmed = true
         val btnGo = getBtnGo()
         btnGo?.setImageResource(R.drawable.ic_fly)
-        btnGo?.let { setBtnGoPulseAnimator(AnimationManager.pulseInfinite(it, 1200)) }
+        setBtnGoPulseAnimator(null)
     }
 
     fun handleBtnGoClick() {
@@ -73,7 +72,7 @@ class MapInteractionHandler(
             mapDelegate.animateCamera(marked)
             markedLatLng = null
             isPositionConfirmed = true
-            getBtnGo()?.let { setBtnGoPulseAnimator(AnimationManager.pulseInfinite(it, 1200)) }
+            setBtnGoPulseAnimator(null)
         } else {
             if (isPositionConfirmed) {
                 stopSimulation()
@@ -103,12 +102,12 @@ class MapInteractionHandler(
                 getBtnGoPulseAnimator()?.cancel()
                 isPositionConfirmed = true
                 getBtnGo()?.setImageResource(R.drawable.ic_fly)
-                getBtnGo()?.let { setBtnGoPulseAnimator(AnimationManager.pulseInfinite(it, 1200)) }
+                setBtnGoPulseAnimator(null)
             } else {
                 getBtnGoPulseAnimator()?.cancel()
                 isPositionConfirmed = false
                 getBtnGo()?.setImageResource(R.drawable.ic_position)
-                getBtnGo()?.let { setBtnGoPulseAnimator(AnimationManager.pulseInfinite(it, 2000)) }
+                setBtnGoPulseAnimator(null)
             }
         } catch (e: Exception) {
             Timber.e(e, "恢复模拟状态失败")

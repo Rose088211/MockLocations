@@ -140,7 +140,7 @@ object CrashHandler {
      * 根据异常类型返回用户友好的消息
      */
     private fun getUserFriendlyMessage(throwable: Throwable): String {
-        val ctx = appContext ?: return "应用遇到意外错误，即将重启"
+        val ctx = appContext ?: return "Unexpected error"
         return when (throwable) {
             is java.net.ConnectException -> ctx.getString(R.string.crash_connect_failed)
             is java.net.SocketTimeoutException -> ctx.getString(R.string.crash_timeout)

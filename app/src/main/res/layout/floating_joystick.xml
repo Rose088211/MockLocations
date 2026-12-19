@@ -12,7 +12,7 @@
     android:background="@drawable/bg_floating_window"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="14dp">
 
     <!-- 速度选择 -->
     <LinearLayout
@@ -23,11 +23,11 @@
 
         <ImageButton
             android:id="@+id/btn_walk"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:background="@drawable/bg_speed_btn"
-            android:contentDescription="步行"
-            android:padding="12dp"
+            android:contentDescription="@string/desc_walk"
+            android:padding="14dp"
             android:src="@drawable/ic_walk" />
 
         <Space
@@ -36,11 +36,11 @@
 
         <ImageButton
             android:id="@+id/btn_run"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:background="@drawable/bg_speed_btn"
-            android:contentDescription="跑步"
-            android:padding="12dp"
+            android:contentDescription="@string/desc_run"
+            android:padding="14dp"
             android:src="@drawable/ic_run" />
 
         <Space
@@ -49,11 +49,11 @@
 
         <ImageButton
             android:id="@+id/btn_bike"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:background="@drawable/bg_speed_btn"
-            android:contentDescription="骑行"
-            android:padding="12dp"
+            android:contentDescription="@string/desc_bike"
+            android:padding="14dp"
             android:src="@drawable/ic_bike" />
     </LinearLayout>
 
@@ -64,7 +64,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:gravity="center"
-        android:text="步行 (5 km/h)"
+        android:text="@string/floating_speed_default"
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />
 
@@ -84,7 +84,7 @@
         android:layout_gravity="end"
         android:layout_marginTop="4dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="关闭"
+        android:contentDescription="@string/desc_close"
         android:src="@drawable/ic_close" />
 
 </LinearLayout>

@@ -9,6 +9,7 @@ import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.mockloc.R
 import com.mockloc.databinding.ActivitySettingsBinding
 import com.mockloc.ui.update.UpdateDialogFragment
+import com.mockloc.util.LocaleHelper
 import com.mockloc.util.UIFeedbackHelper
 import com.mockloc.util.UpdateChecker
 import kotlinx.coroutines.launch
@@ -28,7 +29,6 @@ class SettingsActivity : AppCompatActivity() {
         setupToolbar()
         setupMovementSettings()
         setupLocationSettings()
-        setupDisplaySettings()
         setupOtherSettings()
         setupResetButton()
         loadSettings()
@@ -58,8 +58,9 @@ class SettingsActivity : AppCompatActivity() {
         override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
             val speed = progress + offset
             val textView = seekBar?.let { findSpeedLabelForSeekBar(it) }
-            textView?.text = "约 $speed km/h"
+            textView?.text = getString(R.string.settings_speed_summary, speed)
         }
+
         override fun onStartTrackingTouch(seekBar: SeekBar?) {}
         override fun onStopTrackingTouch(seekBar: SeekBar?) {
             val speed = (seekBar?.progress ?: 0) + offset
@@ -88,11 +89,8 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupDisplaySettings() {
-        // 显示设置目前无独立开关，预留扩展
-    }
-
     private fun setupOtherSettings() {
+        binding.itemLanguage.setOnClickListener { showLanguageDialog() }
         binding.switchAutoStart.setOnCheckedChangeListener { _, isChecked ->
             viewModel.saveAutoStart(isChecked)
         }
@@ -103,6 +101,30 @@ class SettingsActivity : AppCompatActivity() {
         binding.itemAbout.setOnClickListener { showAboutDialog() }
     }
 
+    private fun showLanguageDialog() {
+        val tags = arrayOf(
+            LocaleHelper.TAG_SYSTEM,
+            LocaleHelper.TAG_CHINESE,
+            LocaleHelper.TAG_ENGLISH
+        )
+        val labels = arrayOf(
+            getString(R.string.settings_language_system),
+            getString(R.string.settings_language_chinese),
+            getString(R.string.settings_language_english)
+        )
+        val currentIndex = tags.indexOf(LocaleHelper.currentLanguageTag()).takeIf { it >= 0 } ?: 0
+
+        AlertDialog.Builder(this, R.style.RoundedDialogTheme)
+            .setTitle(R.string.settings_language)
+            .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
+                dialog.dismiss()
+                if (which != currentIndex) {
+                    LocaleHelper.applyLanguage(tags[which])
+                }
+            }
+            .show()
+    }
+
     private fun showAltitudeDialog() {
         val currentAltitude = viewModel.getAltitude()
         val input = android.widget.EditText(this).apply {
@@ -110,24 +132,29 @@ class SettingsActivity : AppCompatActivity() {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
         AlertDialog.Builder(this, R.style.RoundedDialogTheme)
-            .setTitle("设置海拔")
-            .setMessage("请输入海拔高度（米）")
+            .setTitle(R.string.settings_altitude_dialog_title)
+            .setMessage(R.string.settings_altitude_dialog_message)
             .setView(input)
-            .setPositiveButton("确定") { _, _ ->
+            .setPositiveButton(R.string.action_ok) { _, _ ->
                 val altitude = input.text.toString().toFloatOrNull() ?: 0f
                 viewModel.saveAltitude(altitude)
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(R.string.action_cancel, null)
             .show()
     }
 
     private fun showLocationUpdateIntervalDialog() {
-        val options = arrayOf("极速模式", "快速模式", "标准模式", "省电模式")
+        val options = arrayOf(
+            getString(R.string.interval_turbo),
+            getString(R.string.interval_fast),
+            getString(R.string.interval_standard),
+            getString(R.string.interval_power_saving)
+        )
         val intervals = longArrayOf(50L, 100L, 200L, 500L)
         val currentIndex = viewModel.findIntervalIndex(viewModel.getLocationUpdateInterval())
 
         AlertDialog.Builder(this, R.style.RoundedDialogTheme)
-            .setTitle("更新频率")
+            .setTitle(R.string.settings_interval_title)
             .setSingleChoiceItems(options, currentIndex) { dialog, which ->
                 viewModel.saveLocationUpdateInterval(intervals[which])
                 binding.textLocationUpdateInterval.text = options[which]
@@ -137,11 +164,14 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showJoystickTypeDialog() {
-        val types = arrayOf("摇杆模式", "按钮模式")
+        val types = arrayOf(
+            getString(R.string.joystick_mode_joystick),
+            getString(R.string.joystick_mode_button)
+        )
         val currentType = viewModel.getJoystickType()
 
         AlertDialog.Builder(this, R.style.RoundedDialogTheme)
-            .setTitle("摇杆类型")
+            .setTitle(R.string.settings_joystick_type_title)
             .setSingleChoiceItems(types, currentType) { dialog, which ->
                 viewModel.saveJoystickType(which)
                 binding.textJoystickType.text = types[which]
@@ -151,12 +181,17 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showHistoryExpiryDialog() {
-        val options = arrayOf("7天有效", "14天有效", "30天有效", "永久保存")
+        val options = arrayOf(
+            getString(R.string.history_expiry_option_7),
+            getString(R.string.history_expiry_option_14),
+            getString(R.string.history_expiry_option_30),
+            getString(R.string.history_expiry_option_forever)
+        )
         val expiryDays = intArrayOf(7, 14, 30, -1)
         val currentIndex = viewModel.findHistoryExpiryIndex(viewModel.getHistoryExpiry())
 
         AlertDialog.Builder(this, R.style.RoundedDialogTheme)
-            .setTitle("有效记录")
+            .setTitle(R.string.settings_history_expiry_title)
             .setSingleChoiceItems(options, currentIndex) { dialog, which ->
                 viewModel.saveHistoryExpiry(expiryDays[which])
                 binding.textHistoryExpiry.text = options[which]
@@ -170,10 +205,13 @@ class SettingsActivity : AppCompatActivity() {
         val (versionCode, versionName) = updateChecker.getCurrentVersionInfo()
 
         AlertDialog.Builder(this, R.style.RoundedDialogTheme)
-            .setTitle("关于")
-            .setMessage("${getString(R.string.about_message)}\n\n当前版本：$versionName ($versionCode)")
-            .setPositiveButton("确定", null)
-            .setNeutralButton("检查更新") { _, _ -> checkForUpdate() }
+            .setTitle(R.string.settings_about_title)
+            .setMessage(
+                getString(R.string.about_message) + "\n\n" +
+                    getString(R.string.settings_current_version, versionName, versionCode)
+            )
+            .setPositiveButton(R.string.action_ok, null)
+            .setNeutralButton(R.string.settings_check_update) { _, _ -> checkForUpdate() }
             .show()
     }
 
@@ -194,7 +232,10 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 .onFailure { error ->
                     loadingDialog.dismiss()
-                    UIFeedbackHelper.showToast(this@SettingsActivity, getString(R.string.toast_check_update_failed, error.message ?: ""))
+                    UIFeedbackHelper.showToast(
+                        this@SettingsActivity,
+                        getString(R.string.toast_check_update_failed, error.message ?: "")
+                    )
                     Timber.e(error, "Update check failed")
                 }
         }
@@ -209,7 +250,7 @@ class SettingsActivity : AppCompatActivity() {
                     gravity = android.view.Gravity.CENTER
                     addView(CircularProgressIndicator(this@SettingsActivity).apply { isIndeterminate = true })
                     addView(android.widget.TextView(this@SettingsActivity).apply {
-                        text = "检查更新中..."
+                        text = getString(R.string.settings_checking_update)
                         setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
                         setPadding(24, 0, 0, 0)
                         setTextColor(getColor(R.color.text_primary))
@@ -223,14 +264,19 @@ class SettingsActivity : AppCompatActivity() {
     private fun setupResetButton() {
         binding.btnResetDefaults.setOnClickListener {
             AlertDialog.Builder(this, R.style.ResetDefaultsDialogTheme)
-                .setTitle("恢复默认设置")
-                .setMessage("此操作将清除所有自定义设置并恢复为默认值，是否继续？")
-                .setPositiveButton("确定") { _, _ ->
+                .setTitle(R.string.settings_reset_title)
+                .setMessage(R.string.settings_reset_message)
+                .setPositiveButton(R.string.action_ok) { _, _ ->
                     viewModel.clearAllSettings()
+                    LocaleHelper.applyLanguage(LocaleHelper.TAG_SYSTEM)
                     loadSettings()
-                    android.widget.Toast.makeText(this, "已恢复默认设置", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(
+                        this,
+                        getString(R.string.settings_reset_done),
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
                 }
-                .setNegativeButton("取消", null)
+                .setNegativeButton(R.string.action_cancel, null)
                 .show()
         }
     }
@@ -244,18 +290,28 @@ class SettingsActivity : AppCompatActivity() {
         binding.seekbarRunningSpeed.progress = runSpeed - 5
         binding.seekbarCyclingSpeed.progress = bikeSpeed - 10
 
-        binding.textWalkingSpeed.text = "约 $walkSpeed km/h"
-        binding.textRunningSpeed.text = "约 $runSpeed km/h"
-        binding.textCyclingSpeed.text = "约 $bikeSpeed km/h"
+        binding.textWalkingSpeed.text = getString(R.string.settings_speed_summary, walkSpeed)
+        binding.textRunningSpeed.text = getString(R.string.settings_speed_summary, runSpeed)
+        binding.textCyclingSpeed.text = getString(R.string.settings_speed_summary, bikeSpeed)
 
         binding.switchRandomOffset.isChecked = viewModel.getRandomOffset()
         binding.switchAutoStart.isChecked = viewModel.getAutoStart()
         binding.switchLog.isChecked = viewModel.getLogging()
         binding.switchJoystickHaptic.isChecked = viewModel.getJoystickHaptic()
 
-        binding.textJoystickType.text = viewModel.getJoystickTypeDisplayText(viewModel.getJoystickType())
-        binding.textHistoryExpiry.text = viewModel.getHistoryExpiryDisplayText(viewModel.getHistoryExpiry())
-        binding.textLocationUpdateInterval.text = viewModel.getIntervalDisplayText(viewModel.getLocationUpdateInterval())
+        binding.textJoystickType.text =
+            viewModel.getJoystickTypeDisplayText(this, viewModel.getJoystickType())
+        binding.textHistoryExpiry.text =
+            viewModel.getHistoryExpiryDisplayText(this, viewModel.getHistoryExpiry())
+        binding.textLocationUpdateInterval.text =
+            viewModel.getIntervalDisplayText(this, viewModel.getLocationUpdateInterval())
+        binding.textLanguage.text = getString(
+            when (LocaleHelper.currentLanguageTag()) {
+                LocaleHelper.TAG_CHINESE -> R.string.settings_language_chinese
+                LocaleHelper.TAG_ENGLISH -> R.string.settings_language_english
+                else -> R.string.settings_language_system
+            }
+        )
 
         Timber.d("Settings loaded: walk=$walkSpeed, run=$runSpeed, bike=$bikeSpeed")
     }

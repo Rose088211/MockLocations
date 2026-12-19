@@ -180,7 +180,6 @@ class PositionInjector(
                 loc.extras = bundle
             }
             locationManager.setTestProviderLocation(provider, loc)
-            Timber.d("setLocation($provider): lat=$lat, lng=$lng, alt=$alt")
             return true
         } catch (e: Exception) {
             Timber.w(e, "setLocation failed: $provider")

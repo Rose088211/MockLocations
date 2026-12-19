@@ -63,7 +63,7 @@ class SearchDelegate(
                     } else {
                         com.mockloc.util.UIFeedbackHelper.showToast(
                             fragment.requireContext(),
-                            "无法获取当前位置"
+                            fragment.getString(R.string.cannot_get_current_location)
                         )
                     }
                 }
@@ -117,7 +117,7 @@ class SearchDelegate(
             isSearchResultVisible = true
             val radius = 16f * fragment.resources.displayMetrics.density
             binding.searchResultList.background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(ContextCompat.getColor(fragment.requireContext(), R.color.surface))
+                setColor(ContextCompat.getColor(fragment.requireContext(), R.color.glass_surface))
                 cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, radius, radius, radius, radius)
             }
         }

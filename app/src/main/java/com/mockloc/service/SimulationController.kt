@@ -161,13 +161,15 @@ class SimulationController(
     }
 
     fun updatePlaybackPosition(gcjLng: Double, gcjLat: Double, alt: Double, bearing: Float) {
-        _sharedMapState.update { it.copy(centerLat = gcjLat, centerLng = gcjLng) }
-        serviceScope.launch(Dispatchers.IO) {
-            val wgs = CoordConverter.gcj02ToWgs84(gcjLng, gcjLat)
-            if (kotlin.math.abs(wgs[1]) > 90 || kotlin.math.abs(wgs[0]) > 180) return@launch
-            positionInjector.updatePosition(wgs[1], wgs[0], alt)
-            positionInjector.updateBearing(bearing)
+        _sharedMapState.update {
+            if (it.centerLat == gcjLat && it.centerLng == gcjLng) it
+            else it.copy(centerLat = gcjLat, centerLng = gcjLng)
         }
+        val wgs = CoordConverter.gcj02ToWgs84(gcjLng, gcjLat)
+        if (kotlin.math.abs(wgs[1]) > 90 || kotlin.math.abs(wgs[0]) > 180) return
+        // PositionInjector 内部有锁保护，可直接写入，无需每帧新起协程
+        positionInjector.updatePosition(wgs[1], wgs[0], alt)
+        positionInjector.updateBearing(bearing)
     }
 
     fun updateTargetLocation(latitude: Double, longitude: Double) = positionInjector.updatePosition(latitude, longitude)

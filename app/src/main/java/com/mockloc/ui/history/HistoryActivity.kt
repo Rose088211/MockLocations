@@ -10,6 +10,7 @@ import com.mockloc.data.db.HistoryLocation
 import com.mockloc.data.db.SearchHistory
 import com.mockloc.data.repository.LocationRepository
 import com.mockloc.data.repository.SearchRepository
+import com.mockloc.R
 import com.mockloc.databinding.ActivityHistoryBinding
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.get
@@ -66,13 +67,21 @@ class HistoryActivity : AppCompatActivity() {
         // 3. 更新背景色（参考 SettingsThemeHelper）
         val backgroundColor = resources.getColor(com.mockloc.R.color.background, theme)
         val appBarBackgroundColor = resources.getColor(com.mockloc.R.color.app_bar_background, theme)
-        binding.root.setBackgroundColor(backgroundColor)
+        binding.root.setBackgroundResource(com.mockloc.R.drawable.bg_glass_backdrop)
         binding.appBar.setBackgroundColor(appBarBackgroundColor)
         
         // 更新 NestedScrollView 内的 LinearLayout 背景
-        val nestedScrollView = binding.root.getChildAt(1) as? androidx.core.widget.NestedScrollView
-        val contentLayout = nestedScrollView?.getChildAt(0) as? android.widget.LinearLayout
-        contentLayout?.setBackgroundColor(backgroundColor)
+        val contentLayout = (binding.root as? android.view.ViewGroup)?.let { root ->
+            for (i in 0 until root.childCount) {
+                val child = root.getChildAt(i)
+                if (child is androidx.core.widget.NestedScrollView) {
+                    val content = child.getChildAt(0)
+                    if (content is android.widget.LinearLayout) return@let content
+                }
+            }
+            null
+        }
+        contentLayout?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         
         // 4. 更新 Toolbar 标题和导航图标颜色
         val textPrimaryColor = resources.getColor(com.mockloc.R.color.text_primary, theme)
@@ -270,23 +279,23 @@ class HistoryActivity : AppCompatActivity() {
 
     private fun showDeleteLocationDialog(item: HistoryItem) {
         MaterialAlertDialogBuilder(this)
-            .setTitle("删除记录")
-            .setMessage("确定要删除 \"${item.name}\" 吗？")
-            .setPositiveButton("删除") { _, _ ->
+            .setTitle(getString(R.string.history_delete_title))
+            .setMessage(getString(R.string.history_delete_message, item.name))
+            .setPositiveButton(getString(R.string.action_delete)) { _, _ ->
                 deleteLocationItem(item)
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
     private fun showDeleteSearchDialog(item: SearchHistoryItem) {
         MaterialAlertDialogBuilder(this)
-            .setTitle("删除搜索记录")
-            .setMessage("确定要删除 \"${item.keyword}\" 的搜索结果吗？")
-            .setPositiveButton("删除") { _, _ ->
+            .setTitle(getString(R.string.search_history_delete_title))
+            .setMessage(getString(R.string.search_history_delete_message, item.keyword))
+            .setPositiveButton(getString(R.string.action_delete)) { _, _ ->
                 deleteSearchItem(item)
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 

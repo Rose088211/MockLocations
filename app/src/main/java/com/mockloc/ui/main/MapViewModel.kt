@@ -122,7 +122,7 @@ class MapViewModel(application: Application, private val serviceConnector: Locat
     }
 
     fun resetShouldMoveToCurrentLocation() {
-        _mapState.update { it.copy(shouldMoveToCurrentLocation = false) }
+        _mapState.update { if (it.shouldMoveToCurrentLocation) it.copy(shouldMoveToCurrentLocation = false) else it }
     }
 
     fun saveMapState(center: LatLng? = null, zoom: Float? = null) {
@@ -292,7 +292,7 @@ class MapViewModel(application: Application, private val serviceConnector: Locat
 
     fun resetShouldMoveCamera() {
         _mapState.update { state ->
-            state.copy(shouldMoveCamera = false)
+            if (state.shouldMoveCamera) state.copy(shouldMoveCamera = false) else state
         }
     }
 

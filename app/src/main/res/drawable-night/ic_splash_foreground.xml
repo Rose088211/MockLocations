@@ -1,15 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 定位图标 - 夜间模式使用更亮的主题色 -->
-    <group
-        android:translateX="27"
-        android:translateY="27">
-        <path
-            android:fillColor="#4DB6AC"
-            android:pathData="M27,0C17.06,0 9,8.06 9,18C9,31.5 27,54 27,54C27,54 45,31.5 45,18C45,8.06 36.94,0 27,0ZM27,24C23.69,24 21,21.31 21,18C21,14.69 23.69,12 27,12C30.31,12 33,14.69 33,18C33,21.31 30.31,24 27,24Z" />
-    </group>
+    <path
+        android:pathData="M54,42m-31,0a31,31 0,1 1,62 0a31,31 0,1 1,-62 0"
+        android:strokeColor="#40FFFFFF"
+        android:strokeWidth="1.1" />
+    <path
+        android:fillType="evenOdd"
+        android:pathData="M54,23C64.6,23 73.2,31.6 73.2,42.2C73.2,55.6 54,82 54,82C54,82 34.8,55.6 34.8,42.2C34.8,31.6 43.4,23 54,23ZM54,50.6C58.7,50.6 62.6,46.7 62.6,42C62.6,37.3 58.7,33.4 54,33.4C49.3,33.4 45.4,37.3 45.4,42C45.4,46.7 49.3,50.6 54,50.6Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="40"
+                android:startY="23"
+                android:endX="70"
+                android:endY="82">
+                <item android:offset="0" android:color="#F5FFFFFF" />
+                <item android:offset="0.5" android:color="#C7FFFFFF" />
+                <item android:offset="1" android:color="#80FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M54,42m-6.4,0a6.4,6.4 0,1 1,12.8 0a6.4,6.4 0,1 1,-12.8 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="47.6"
+                android:startY="35.6"
+                android:endX="60.4"
+                android:endY="48.4">
+                <item android:offset="0" android:color="#FF7C3AED" />
+                <item android:offset="0.5" android:color="#FF4F46E5" />
+                <item android:offset="1" android:color="#FF0EA5E9" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

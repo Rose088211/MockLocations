@@ -81,10 +81,10 @@ class VirtualLocationApp : Application() {
             
             val locationChannel = NotificationChannel(
                 CHANNEL_ID_LOCATION,
-                "定位服务",
+                getString(R.string.notification_channel_location),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "虚拟定位服务运行状态"
+                description = getString(R.string.notification_channel_location_desc)
                 setShowBadge(false)
             }
             

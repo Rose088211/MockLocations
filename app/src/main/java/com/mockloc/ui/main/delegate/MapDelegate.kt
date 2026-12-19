@@ -13,7 +13,6 @@ import com.amap.api.maps.model.MarkerOptions
 import com.mockloc.R
 import com.mockloc.ui.main.MainViewModel
 import com.mockloc.ui.main.MapViewModel
-import com.mockloc.core.animation.AnimationManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -41,15 +40,23 @@ class MapDelegate(
     private var lastGeocodeTime = 0L
     private val GEOCODE_THROTTLE_MS = 3000L
 
+    private var lastLatText: String? = null
+    private var lastLngText: String? = null
+    private var lastAddressText: String? = null
+
     fun initMap(mapView: com.amap.api.maps.MapView, context: Context) {
         aMap = mapView.map
+        com.mockloc.core.utils.MapLanguage.apply(aMap, context)
         Timber.d("AMap instance obtained successfully")
 
         themeDelegate.updateMapTypeForNightMode(aMap)
 
+        aMap.showIndoorMap(false)
         aMap.myLocationStyle = com.amap.api.maps.model.MyLocationStyle().apply {
-            myLocationType(com.amap.api.maps.model.MyLocationStyle.LOCATION_TYPE_LOCATION_ROTATE_NO_CENTER)
+            // 仅展示蓝点，不做跟随/旋转动画，降低模拟过程中的重绘开销
+            myLocationType(com.amap.api.maps.model.MyLocationStyle.LOCATION_TYPE_SHOW)
             showMyLocation(true)
+            interval(1000L)
             strokeColor(R.color.primary)
             radiusFillColor(ContextCompat.getColor(context, R.color.location_accuracy_fill))
             strokeWidth(2f)
@@ -103,11 +110,9 @@ class MapDelegate(
     }
 
     fun updateMarker(latLng: LatLng, moveCamera: Boolean = false) {
-        Timber.d("updateMarker called: latLng=$latLng, moveCamera=$moveCamera, currentCenter=${aMap.cameraPosition.target}")
-
-        if (currentMarker != null) {
-            currentMarker!!.setPosition(latLng)
-            Timber.d("Marker position updated using setPosition")
+        val marker = currentMarker
+        if (marker != null) {
+            marker.position = latLng
         } else {
             val markerOptions = MarkerOptions()
                 .position(latLng)
@@ -116,33 +121,31 @@ class MapDelegate(
                 .anchor(0.5f, 1.0f)
 
             currentMarker = aMap.addMarker(markerOptions)
-            Timber.d("Marker created at: $latLng")
         }
 
         if (moveCamera) {
             val currentZoom = aMap.cameraPosition.zoom
             aMap.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, currentZoom))
-            Timber.d("Camera animated to marker position, zoom=$currentZoom")
-        } else {
-            Timber.d("Camera NOT moved (moveCamera=false), center after update: ${aMap.cameraPosition.target}")
         }
     }
 
     fun updateLocationInfo(latLng: LatLng, address: String = "", binding: com.mockloc.databinding.FragmentMainBinding? = null) {
         if (binding == null) return
 
-        AnimationManager.animateNumberChange(
-            binding.latitudeText,
-            String.format("%.6f°", latLng.latitude)
-        )
-        AnimationManager.animateNumberChange(
-            binding.longitudeText,
-            String.format("%.6f°", latLng.longitude)
-        )
+        // 文本未变化时跳过 setText，避免高频位置更新触发无谓重绘
+        val latText = String.format("%.6f°", latLng.latitude)
+        if (latText != lastLatText) {
+            lastLatText = latText
+            binding.latitudeText.text = latText
+        }
+        val lngText = String.format("%.6f°", latLng.longitude)
+        if (lngText != lastLngText) {
+            lastLngText = lngText
+            binding.longitudeText.text = lngText
+        }
 
         if (address.isNotEmpty()) {
-            AnimationManager.fadeIn(binding.addressText, 200)
-            binding.addressText.text = address
+            updateAddressText(binding, address)
         } else {
             val now = System.currentTimeMillis()
             if (now - lastGeocodeTime < GEOCODE_THROTTLE_MS) return
@@ -151,10 +154,7 @@ class MapDelegate(
                 try {
                     val (_, fullAddress) = mainViewModel.getAddressFromLocation(latLng.latitude, latLng.longitude)
                     withContext(Dispatchers.Main) {
-                        if (fullAddress.isNotEmpty()) {
-                            AnimationManager.fadeIn(binding.addressText, 200)
-                            binding.addressText.text = fullAddress
-                        }
+                        if (fullAddress.isNotEmpty()) updateAddressText(binding, fullAddress)
                     }
                 } catch (e: Exception) {
                     Timber.w(e, "Reverse geocoding failed")
@@ -163,15 +163,18 @@ class MapDelegate(
         }
     }
 
-    fun updateMapUI(state: MapViewModel.MapState, binding: com.mockloc.databinding.FragmentMainBinding? = null) {
-        Timber.d("updateMapUI called: markedPosition=${state.markedPosition}, currentLocation=${state.currentLocation}, shouldMoveCamera=${state.shouldMoveCamera}, shouldMoveToCurrentLocation=${state.shouldMoveToCurrentLocation}")
+    private fun updateAddressText(binding: com.mockloc.databinding.FragmentMainBinding, address: String) {
+        if (address == lastAddressText) return
+        lastAddressText = address
+        binding.addressText.text = address
+    }
 
+    fun updateMapUI(state: MapViewModel.MapState, binding: com.mockloc.databinding.FragmentMainBinding? = null) {
         if (state.shouldMoveToCurrentLocation && state.currentLocation != null) {
             val now = System.currentTimeMillis()
             if (now - lastCameraMoveTime >= CAMERA_MOVE_THROTTLE_MS) {
-                Timber.d("Moving camera to current location: ${state.currentLocation}, zoom: ${state.zoom}")
                 aMap.animateCamera(
-                    com.amap.api.maps.CameraUpdateFactory.newLatLngZoom(state.currentLocation, state.zoom)
+                    CameraUpdateFactory.newLatLngZoom(state.currentLocation, state.zoom)
                 )
                 lastCameraMoveTime = now
             }
@@ -179,24 +182,19 @@ class MapDelegate(
         }
 
         state.markedPosition?.let { position ->
-            val positionChanged = currentMarker == null || currentMarker!!.position != position
+            val positionChanged = currentMarker == null || currentMarker?.position != position
             if (positionChanged) {
-                Timber.d("updateMapUI: updating marker at $position")
                 updateMarker(position, moveCamera = state.shouldMoveCamera)
                 mapViewModel.resetShouldMoveCamera()
             } else if (state.shouldMoveCamera) {
-                Timber.d("updateMapUI: marker position unchanged, but moving camera to $position")
                 val currentZoom = aMap.cameraPosition.zoom
                 aMap.animateCamera(CameraUpdateFactory.newLatLngZoom(position, currentZoom))
                 mapViewModel.resetShouldMoveCamera()
-            } else {
-                Timber.d("updateMapUI: marker position unchanged, skip update")
             }
         }
 
-        if (state.currentLocation != null) {
-            Timber.d("updateMapUI: currentLocation updated to ${state.currentLocation}, but NOT moving camera")
-            updateLocationInfo(state.currentLocation!!, state.address, binding)
+        state.currentLocation?.let { current ->
+            updateLocationInfo(current, state.address, binding)
         }
     }
 

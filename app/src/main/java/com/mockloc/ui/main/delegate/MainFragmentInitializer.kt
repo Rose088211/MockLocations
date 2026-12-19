@@ -37,10 +37,6 @@ class MainFragmentInitializer(
                 override fun onSlide(bottomSheet: View, slideOffset: Float) {
                     val normalizedOffset = if (slideOffset < 0) 0f else slideOffset
                     binding.locationInfoCard?.alpha = 0.7f + normalizedOffset * 0.3f
-
-                    val fabTranslation = binding.root.resources.getDimension(R.dimen.fab_translation_y)
-                    val fabTranslationY = -fabTranslation * (1f - slideOffset.coerceIn(0f, 1f))
-                    binding.fab.translationY = fabTranslationY
                 }
             })
         }

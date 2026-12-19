@@ -90,7 +90,7 @@ class MapUiInitializer(
             setImageResource(R.drawable.ic_home_position)
             background = null
             setColorFilter(uiColors.primaryColor)
-            contentDescription = "回到当前位置"
+            contentDescription = context.getString(R.string.floating_back_to_location)
             layoutParams = FrameLayout.LayoutParams(dp(32), dp(32)).apply { topMargin = dp(240); leftMargin = dp(260) }
         }
         mapFrame.addView(btnBack)
@@ -102,7 +102,7 @@ class MapUiInitializer(
                 setColor(uiColors.primaryColor)
             }
             setColorFilter(ContextCompat.getColor(themedContext, R.color.on_primary))
-            contentDescription = "确定选点"
+            contentDescription = context.getString(R.string.floating_confirm_point)
             elevation = dp(8).toFloat()
             layoutParams = FrameLayout.LayoutParams(dp(48), dp(48)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM; bottomMargin = dp(40)
@@ -173,7 +173,7 @@ class MapUiInitializer(
         }
 
         aMap?.myLocationStyle = MyLocationStyle().apply {
-            myLocationType(MyLocationStyle.LOCATION_TYPE_LOCATION_ROTATE_NO_CENTER)
+            myLocationType(MyLocationStyle.LOCATION_TYPE_SHOW)
             showMyLocation(true)
             strokeColor(ContextCompat.getColor(themedContext, R.color.primary))
             radiusFillColor(ContextCompat.getColor(themedContext, R.color.location_accuracy_fill))
@@ -189,7 +189,7 @@ class MapUiInitializer(
         }
 
         searchEditText = EditText(themedContext).apply {
-            hint = "搜索地点"; textSize = 14f
+            hint = context.getString(R.string.floating_search_hint); textSize = 14f
             setTextColor(uiColors.textPrimary); setHintTextColor(uiColors.textHint)
             setSingleLine(true)
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
@@ -208,7 +208,7 @@ class MapUiInitializer(
 
         btnClose = ImageButton(context).apply {
             setImageResource(R.drawable.ic_close); background = null
-            setColorFilter(uiColors.textSecondary); contentDescription = "关闭"
+            setColorFilter(uiColors.textSecondary); contentDescription = context.getString(R.string.desc_close)
             layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
         }.also { topBar.addView(it) }
 
@@ -251,11 +251,14 @@ class MapUiInitializer(
             val nightType = prefs.getInt("map_type_night", AMap.MAP_TYPE_NIGHT)
             val dayType = prefs.getInt("map_type_day", AMap.MAP_TYPE_NORMAL)
             mapDelegate.setNightMode(isNightMode, nightType, dayType)
+            com.mockloc.core.utils.MapLanguage.apply(aMap, context)
 
             uiSettings.isMyLocationButtonEnabled = false
+            showIndoorMap(false)
             myLocationStyle = MyLocationStyle().apply {
-                myLocationType(MyLocationStyle.LOCATION_TYPE_LOCATION_ROTATE_NO_CENTER)
+                myLocationType(MyLocationStyle.LOCATION_TYPE_SHOW)
                 showMyLocation(true)
+                interval(1000L)
                 strokeColor(ContextCompat.getColor(themedContext, R.color.primary))
                 radiusFillColor(ContextCompat.getColor(themedContext, R.color.location_accuracy_fill))
                 strokeWidth(2f)

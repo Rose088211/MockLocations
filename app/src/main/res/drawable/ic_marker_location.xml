@@ -6,17 +6,17 @@
     
     <!-- 外圈光晕效果 -->
     <path
-        android:fillColor="#1A26A69A"
+        android:fillColor="#1A4F46E5"
         android:pathData="M24,4 C12.95,4 4,12.95 4,24 C4,38 24,56 24,56 C24,56 44,38 44,24 C44,12.95 35.05,4 24,4 Z" />
     
     <!-- 主体背景 -->
     <path
-        android:fillColor="#26A69A"
+        android:fillColor="#4F46E5"
         android:pathData="M24,2 C11.85,2 2,11.85 2,24 C2,38.5 24,58 24,58 C24,58 46,38.5 46,24 C46,11.85 36.15,2 24,2 Z" />
     
     <!-- 渐变效果层 -->
     <path
-        android:fillColor="#4DB6AC"
+        android:fillColor="#0EA5E9"
         android:pathData="M24,2 C11.85,2 2,11.85 2,24 C2,38.5 24,58 24,58 C24,58 46,38.5 46,24 C46,11.85 36.15,2 24,2 Z"
         android:fillAlpha="0.3" />
     
@@ -27,6 +27,6 @@
     
     <!-- 中心小圆点 -->
     <path
-        android:fillColor="#26A69A"
+        android:fillColor="#4F46E5"
         android:pathData="M24,20 C20.69,20 18,22.69 18,26 C18,29.31 20.69,32 24,32 C27.31,32 30,29.31 30,26 C30,22.69 27.31,20 24,20 Z" />
 </vector>

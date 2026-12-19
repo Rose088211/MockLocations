@@ -3,6 +3,7 @@ package com.mockloc.ui.settings
 import android.app.Application
 import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
+import com.mockloc.R
 import com.mockloc.util.PrefsConfig
 import com.mockloc.util.PrefsConfig.Settings
 import timber.log.Timber
@@ -97,22 +98,22 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Timber.d("All settings cleared, restored to defaults")
     }
 
-    fun getIntervalDisplayText(interval: Long): String = when (interval) {
-        50L -> "极速模式"
-        100L -> "快速模式"
-        200L -> "标准模式"
-        500L -> "省电模式"
-        else -> "快速模式"
+    fun getIntervalDisplayText(context: android.content.Context, interval: Long): String = when (interval) {
+        50L -> context.getString(R.string.interval_turbo)
+        100L -> context.getString(R.string.interval_fast)
+        200L -> context.getString(R.string.interval_standard)
+        500L -> context.getString(R.string.interval_power_saving)
+        else -> context.getString(R.string.interval_fast)
     }
 
-    fun getJoystickTypeDisplayText(type: Int): String =
-        if (type == 0) "摇杆模式" else "按钮模式"
+    fun getJoystickTypeDisplayText(context: android.content.Context, type: Int): String =
+        context.getString(if (type == 0) R.string.joystick_mode_joystick else R.string.joystick_mode_button)
 
-    fun getHistoryExpiryDisplayText(days: Int): String = when (days) {
-        7 -> "7天有效"
-        14 -> "14天有效"
-        30 -> "30天有效"
-        else -> "永久保存"
+    fun getHistoryExpiryDisplayText(context: android.content.Context, days: Int): String = when (days) {
+        7 -> context.getString(R.string.history_expiry_option_7)
+        14 -> context.getString(R.string.history_expiry_option_14)
+        30 -> context.getString(R.string.history_expiry_option_30)
+        else -> context.getString(R.string.history_expiry_option_forever)
     }
 
     fun findIntervalIndex(interval: Long): Int {
