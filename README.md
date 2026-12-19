@@ -8,7 +8,7 @@
   <img alt="Version" src="https://img.shields.io/badge/Version-1.7.0-success" />
 </p>
 
-> **最新版本**：v1.7.0 ｜ [下载 APK](https://gitee.com/eizmme/MockLocations/releases)
+> **最新版本**：v1.7.0 ｜ [下载 APK](https://github.com/Rose088211/MockLocations/releases)
 
 基于 **Kotlin + MVVM + Android 10+** 开发的虚拟定位应用。通过系统 Mock Location Provider 修改设备位置，**无需 ROOT**；采用 **玻璃化（Glassmorphism）UI** 与 **Material Design 3** 设计语言，内置**中英双语**（含地图底图语言）与摇杆、悬浮窗、路线模拟等完整能力。
 
